@@ -9,6 +9,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <style>
     body {
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -34,7 +35,6 @@
       background: #f1f5f9;
       border-color: #94a3b8;
     }
-    /* Custom scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
     ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
@@ -42,10 +42,9 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
-  <!-- TOP BRAND HEADER (Mengikuti Desain Danantara & PLN Electricity Services) -->
+  <!-- TOP BRAND HEADER -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
-      <!-- Logo Kiri: Danantara Indonesia (Mendukung file lokal img/danantara.png atau fallback SVG) -->
       <div class="flex items-center gap-3">
         <img src="img/danantara.png" alt="Danantara Indonesia" class="h-10 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden')">
         <div class="hidden flex items-center gap-2.5">
@@ -69,7 +68,7 @@
       <div class="flex items-center gap-2 flex-wrap">
         <span id="statusKoneksi" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
           <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-          <span>Menunggu URL API</span>
+          <span>Menghubungkan...</span>
         </span>
         <button onclick="bukaModalApi()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
           ⚙️ Atur API Spreadsheet
@@ -78,7 +77,6 @@
           🔄
         </button>
 
-        <!-- Logo Kanan: PLN Electricity Services -->
         <div class="ml-1 pl-3 border-l border-slate-200 flex items-center gap-2">
           <img src="img/pln-es.png" alt="PLN Electricity Services" class="h-10 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden')">
           <div class="hidden flex items-center gap-2">
@@ -101,13 +99,12 @@
   <!-- MAIN CONTAINER -->
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
     
-    <!-- Banner Info Mode Preview jika API belum diisi -->
     <div id="bannerPreview" class="hidden mb-5 bg-gradient-to-r from-[#003366] to-[#005599] text-white rounded-xl p-4 shadow-md flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-start gap-3">
         <span class="text-xl">📊</span>
         <div class="text-xs sm:text-sm">
           <p class="font-bold">Mode Pratinjau (Data Sampel Sheet "Probing Esol")</p>
-          <p class="text-sky-100 mt-0.5">URL API Google Spreadsheet belum dimasukkan. Klik tombol <b>"Atur API Spreadsheet"</b> di kanan atas (atau isi variabel <code class="bg-white/20 px-1 rounded">DEFAULT_API_URL</code> di kode) untuk menghubungkan data live Anda.</p>
+          <p class="text-sky-100 mt-0.5">URL API Google Spreadsheet belum dimasukkan. Klik tombol <b>"Atur API Spreadsheet"</b> untuk menghubungkan data live Anda.</p>
         </div>
       </div>
       <button onclick="bukaModalApi()" class="px-3.5 py-2 rounded-lg bg-[#FFF200] hover:bg-yellow-300 text-[#003366] font-bold text-xs shadow shrink-0 transition">
@@ -115,8 +112,8 @@
       </button>
     </div>
 
-    <!-- NAVIGASI 3 TAB UTAMA -->
-    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-6">
+    <!-- NAVIGASI 3 TAB UTAMA & TOMBOL EXPORT EXCEL / PPT -->
+    <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 mb-6">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto">
         <button id="btn-tab-1" onclick="gantiTab('followup')" class="tab-active px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
           <span>📋</span>
@@ -132,7 +129,7 @@
         </button>
       </div>
 
-      <!-- Filter Global Bulan & Wilayah UP3 -->
+      <!-- Filter Global Bulan, Wilayah UP3 & Export Excel / PPT -->
       <div class="flex flex-wrap items-center gap-2">
         <select id="filterBulan" onchange="renderSemua()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#003366]">
           <option value="ALL">📅 Semua Periode Bulan</option>
@@ -143,25 +140,25 @@
           <option value="BALI TIMUR">UP3 Bali Timur</option>
           <option value="BALI UTARA">UP3 Bali Utara</option>
         </select>
-        <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-2 text-xs font-semibold shadow-sm transition flex items-center gap-1">
-          <span>📥</span> Export
+        <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-2 text-xs font-semibold shadow-sm transition flex items-center gap-1.5">
+          <span>📥</span> Excel
+        </button>
+        <button id="btnExportPpt" onclick="exportPPT()" class="bg-[#003366] hover:bg-[#002244] text-white rounded-lg px-3 py-2 text-xs font-semibold shadow-sm transition flex items-center gap-1.5 border border-[#002244]">
+          <span>📊</span> Download PPT
         </button>
       </div>
     </div>
 
-    <!-- KONTEN DINAMIS PER TAB -->
     <div id="kontenTab"></div>
 
   </main>
 
-  <!-- FOOTER DEKORATIF (Ilustrasi Siluet Bali, Panel Surya, SPKLU & Electric Solution) -->
+  <!-- FOOTER DEKORATIF -->
   <footer class="mt-10 bg-white border-t border-slate-200 relative overflow-hidden">
     <div class="w-full h-24 bg-gradient-to-b from-sky-50/60 to-sky-100/90 relative overflow-hidden">
       <svg class="w-full h-full object-cover" viewBox="0 0 1440 120" preserveAspectRatio="none">
-        <!-- Bukit Halus -->
         <path d="M0,95 Q240,55 480,85 T960,75 T1440,85 L1440,120 L0,120 Z" fill="#dbeafe" opacity="0.7"/>
         <path d="M0,105 Q360,75 720,98 T1440,90 L1440,120 L0,120 Z" fill="#bfdbfe" opacity="0.8"/>
-        <!-- Siluet Pura Bali Kiri -->
         <g transform="translate(65, 22)" fill="#1e3a8a" opacity="0.85">
           <rect x="18" y="65" width="44" height="33" rx="2"/>
           <polygon points="10,65 40,48 70,65"/>
@@ -170,13 +167,11 @@
           <polygon points="26,23 40,10 54,23"/>
           <polygon points="33,12 40,2 47,12"/>
         </g>
-        <!-- Siluet Panel Surya & SPKLU Kanan -->
         <g transform="translate(1050, 38)" opacity="0.9">
           <polygon points="0,45 45,25 75,35 30,55" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.5"/>
           <rect x="33" y="48" width="6" height="25" fill="#334155"/>
           <polygon points="85,45 130,25 160,35 115,55" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.5"/>
           <rect x="118" y="48" width="6" height="25" fill="#334155"/>
-          <!-- Tiang SPKLU -->
           <rect x="185" y="18" width="22" height="55" rx="3" fill="#0284c7"/>
           <rect x="189" y="24" width="14" height="12" rx="1" fill="#e0f2fe"/>
           <path d="M196 42L192 50H196L195 57L201 48H197L196 42Z" fill="#facc15"/>
@@ -204,7 +199,7 @@
         <button onclick="tutupModalApi()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed mb-3">
-        Masukkan URL <b>Web App</b> hasil Deploy dari Google Apps Script (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">https://script.google.com/macros/s/.../exec</code>). URL akan disimpan otomatis di browser Anda.
+        Masukkan URL <b>Web App</b> hasil Deploy dari Google Apps Script (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">https://script.google.com/macros/s/.../exec</code>).
       </p>
       <label class="block text-xs font-bold text-slate-700 mb-1">URL Web App Google Apps Script:</label>
       <input id="inputApiUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#003366] mb-4">
@@ -220,7 +215,7 @@
 
 <script>
 // ============================================================================
-// KONFIGURASI API (KOSONGKAN DI SINI - ISI MELALUI TOMBOL DI WEB ATAU TEMPEL NANTI)
+// KONFIGURASI API SPREADSHEET PERMANEN
 // ============================================================================
 const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxpa6Un-sUSTS05SLP_KYa6jAqjG2cAzod0X5SEV5cn0VGEhit20lRARcVNER8C2OL9/exec';
 
@@ -233,49 +228,22 @@ let STATE = {
   filterStatus: 'ALL',
   sheetName: 'Probing Esol',
   updatedAt: '-',
-  isPreview: true,
+  isPreview: false,
   charts: {}
 };
 
-// ============================================================================
-// DATA SAMPEL (DIAMBIL DARI SHEET "Probing Esol" UNTUK PRATINJAU SAAT API KOSONG)
-// ============================================================================
 const SAMPLE_ROWS = [
-  { "NO": "1", "NAMA PELANGGAN": "FUEL PUMP PERTAMINA", "ALAMAT PELANGGAN": "Jl. Airport Ngurah Rai, Tuban, Kec. Kuta, Kab. Badung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "22/09/2025", "NO HP PIC": "81246882538", "NAMA PIC": "Pak Endrik", "TINDAK LANJUT": "Menunggu Feedback", "POTENSI NILAI": "", "STATUS": "Menunggu Feedback", "SPK": "Perlu Follow Up" },
-  { "NO": "2", "NAMA PELANGGAN": "PT. HFB (HAPPINES VILLAS)", "ALAMAT PELANGGAN": "Jl. Sri Wedari, Gianyar, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "23/09/2025", "NO HP PIC": "87806982847", "NAMA PIC": "Pak Pras", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "Rp47,500,000", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
-  { "NO": "3", "NAMA PELANGGAN": "BANDARA I GUSTI NGURAH RAI", "ALAMAT PELANGGAN": "Jl. Airport Ngurah Rai, Tuban, Kec. Kuta, Kab. Badung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "23/09/2025", "NO HP PIC": "81246882538", "NAMA PIC": "Pak Endrik", "TINDAK LANJUT": "", "POTENSI NILAI": "", "STATUS": "Menunggu Feedback", "SPK": "Perlu Follow Up" },
-  { "NO": "4", "NAMA PELANGGAN": "AYANA RESORT GROUP", "ALAMAT PELANGGAN": "Jimbaran, Kec. Kuta Selatan, Kab. Badung, Bali", "JENIS PEKERJAAN": "SEWA GENSET", "TANGGAL SURVEY & PROBING": "26/09/2025", "NO HP PIC": "81236001414", "NAMA PIC": "Pak Ernawan", "TINDAK LANJUT": "Ada Perubahan Harga Oleh Mitra", "POTENSI NILAI": "298224000", "STATUS": "Done", "SPK": "Sudah PO sesuai SPH Berikutnya" },
-  { "NO": "5", "NAMA PELANGGAN": "BALI PECATU GRAHA", "ALAMAT PELANGGAN": "Uluwatu, Pecatu, Kuta Selatan, Kab. Badung, Bali 80361", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "2025-11-04", "NO HP PIC": "87861556727", "NAMA PIC": "Pak Wayan Ardika", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "24810000", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
-  { "NO": "6", "NAMA PELANGGAN": "LEVEL 21 MALL", "ALAMAT PELANGGAN": "Jl. Teuku Umar No.1, Dauh Puri Klod, Kota Denpasar, Bali", "JENIS PEKERJAAN": "SEWA UGB DAYA 250KVA", "TANGGAL SURVEY & PROBING": "2025-12-04", "NO HP PIC": "89690807656", "NAMA PIC": "Pak Syaiful Abdi", "TINDAK LANJUT": "Belum Deal", "POTENSI NILAI": "Rp44,000,000", "STATUS": "Belum Deal", "SPK": "Perlu Follow Up" },
-  { "NO": "7", "NAMA PELANGGAN": "BULELENG ALAM ASRI", "ALAMAT PELANGGAN": "Ds. Gunungsari, Buleleng", "JENIS PEKERJAAN": "INSTALASI BARU, EV CHARGING, PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "22/12/2025", "NO HP PIC": "8113920801", "NAMA PIC": "Bu Ayu", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "", "STATUS": "Perlu Follow Up", "SPK": "Perlu Follow Up" },
-  { "NO": "8", "NAMA PELANGGAN": "UNDIKSHA (Edutel)", "ALAMAT PELANGGAN": "Kaliuntu, Singaraja, Buleleng", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "18/12/2025", "NO HP PIC": "8124659129", "NAMA PIC": "Pak Anom", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "16530940", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
-  { "NO": "9", "NAMA PELANGGAN": "UNDIKSHA (Kampus Bawah)", "ALAMAT PELANGGAN": "Ahmad Yani, Singaraja, Buleleng", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "18/12/2025", "NO HP PIC": "8124659129", "NAMA PIC": "Pak Anom", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "15697090", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
-  { "NO": "10", "NAMA PELANGGAN": "UNDIKSHA (Kampus Tengah)", "ALAMAT PELANGGAN": "Jl. Udayana No. 11, Singaraja, Buleleng", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "18/12/2025", "NO HP PIC": "8124659129", "NAMA PIC": "Pak Anom", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "25773050", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
-  { "NO": "11", "NAMA PELANGGAN": "AIRNAV DENPASAR", "ALAMAT PELANGGAN": "Bandara International Ngurah Rai, Tuban, Badung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO & CUBICLE", "TANGGAL SURVEY & PROBING": "19/12/2025", "NO HP PIC": "", "NAMA PIC": "", "TINDAK LANJUT": "Done Pengerjaan", "POTENSI NILAI": "131371140", "STATUS": "Terbit SPH", "SPK": "Sudah PO sesuai SPH Berikutnya" },
-  { "NO": "12", "NAMA PELANGGAN": "TANADEWA RESORT UBUD", "ALAMAT PELANGGAN": "Jl. Padang Getas, Ubud, Kabupaten Gianyar, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "05/01/2026", "NO HP PIC": "81338128644", "NAMA PIC": "I Made Gustina", "TINDAK LANJUT": "Belum Deal", "POTENSI NILAI": "15600000", "STATUS": "Belum Deal", "SPK": "Sudah Dengan Mitra Lain" },
-  { "NO": "13", "NAMA PELANGGAN": "PERUMDA AIR MINUM TIRTA AMERTHA JATI JEMBRANA", "ALAMAT PELANGGAN": "Jl. Udayana No.29X, Negara, Kabupaten Jembrana, Bali", "JENIS PEKERJAAN": "Pembangunan Jaringan JTR sepanjang 600M", "TANGGAL SURVEY & PROBING": "14/01/2026", "NO HP PIC": "81234433935", "NAMA PIC": "IB Kurniawan", "TINDAK LANJUT": "Belum Deal", "POTENSI NILAI": "285770330", "STATUS": "Belum Deal", "SPK": "Sudah Dengan Mitra Lain" },
-  { "NO": "14", "NAMA PELANGGAN": "RSUD BULELENG", "ALAMAT PELANGGAN": "Jl. Ngurah Rai No.30, Singaraja, Buleleng", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "20/02/2026", "NO HP PIC": "8123999111", "NAMA PIC": "Bagian Umum", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "19795390", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
-  { "NO": "15", "NAMA PELANGGAN": "RSUD KAB KLUNGKUNG", "ALAMAT PELANGGAN": "Jl. Flamboyan No.40, Semarapura, Klungkung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "15/03/2026", "NO HP PIC": "8133888222", "NAMA PIC": "Pak Wayan", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "16959310", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
-  { "NO": "16", "NAMA PELANGGAN": "RS MANGUSADA", "ALAMAT PELANGGAN": "Jl. Raya Kapal, Mengwi, Kabupaten Badung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "12/04/2026", "NO HP PIC": "8124600123", "NAMA PIC": "IPSRS RS", "TINDAK LANJUT": "Done", "POTENSI NILAI": "153096120", "STATUS": "Done", "SPK": "PO/SPK BAST" },
-  { "NO": "17", "NAMA PELANGGAN": "HARRIS HOTEL SUNSET ROAD", "ALAMAT PELANGGAN": "Jl. Pura Mertasari, Pemogan, Denpasar Selatan, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "18/05/2026", "NO HP PIC": "8199911122", "NAMA PIC": "Chief Eng", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "37359420", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
-  { "NO": "18", "NAMA PELANGGAN": "PT ALKONUSA TEKNIK INTERKON", "ALAMAT PELANGGAN": "Denpasar Selatan, Kota Denpasar, Bali", "JENIS PEKERJAAN": "PERMOHONAN NIDI DAN SLO", "TANGGAL SURVEY & PROBING": "10/06/2026", "NO HP PIC": "8123456789", "NAMA PIC": "Pak Budi", "TINDAK LANJUT": "Done", "POTENSI NILAI": "24110800", "STATUS": "Done", "SPK": "PO/SPK BAST" },
-  { "NO": "19", "NAMA PELANGGAN": "BANK BRI KC DENPASAR RENON", "ALAMAT PELANGGAN": "Jl. Dr. Kusuma Atmaja No.1, Panjer, Denpasar Selatan, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "09/07/2026", "NO HP PIC": "087862320238", "NAMA PIC": "Pak IGD Sumantra", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "45000000", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
-  { "NO": "20", "NAMA PELANGGAN": "VISESA UBUD RESORT", "ALAMAT PELANGGAN": "Jl. Suweta, Kecamatan Ubud, Kabupaten Gianyar, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "11/08/2026", "NO HP PIC": "085953883387", "NAMA PIC": "Pak Made Suarjaya", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "68500000", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" }
+  { "NO": "1", "NAMA PELANGGAN": "FUEL PUMP PERTAMINA", "ALAMAT PELANGGAN": "Jl. Airport Ngurah Rai, Tuban, Kec. Kuta, Kab. Badung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO & CUBICLE", "TANGGAL SURVEY & PROBING": "22/09/2025", "NO HP PIC": "081246882538", "NAMA PIC": "Pak Endrik", "TINDAK LANJUT": "Menunggu Feedback", "POTENSI NILAI": "", "STATUS": "Menunggu Feedback", "SPK": "Perlu Follow Up" },
+  { "NO": "2", "NAMA PELANGGAN": "PT. HFB (HAPPINES VILLAS)", "ALAMAT PELANGGAN": "Jl. Sri Wedari, Gianyar, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO & CUBICLE", "TANGGAL SURVEY & PROBING": "23/09/2025", "NO HP PIC": "087806982847", "NAMA PIC": "Pak Pras", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "Rp47,500,000", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" }
 ];
 
-// ============================================================================
-// PARSER & NORMALISASI DATA DARI SHEET "Probing Esol"
-// ============================================================================
 function parseNominal(val) {
   if (val === null || val === undefined || val === '') return 0;
   if (typeof val === 'number') return val;
   let s = String(val).replace(/Rp/gi, '').replace(/\s+/g, '').trim();
   if (s.includes(',') && s.includes('.')) {
-    if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
-      s = s.replace(/\./g, '').replace(',', '.');
-    } else {
-      s = s.replace(/,/g, '');
-    }
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.');
+    else s = s.replace(/,/g, '');
   } else if (s.includes(',')) {
     const parts = s.split(',');
     if (parts[parts.length - 1].length === 2) s = s.replace(',', '.');
@@ -326,10 +294,8 @@ function kategoriPekerjaan(jenis) {
 function parseBulanInfo(tglStr) {
   const s = String(tglStr || '').trim();
   if (!s) return { key: '0000-00', label: 'Tanpa Tanggal' };
-  
   const namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   let y = '', m = '';
-
   if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
     y = s.slice(0, 4);
     m = s.slice(5, 7);
@@ -338,17 +304,13 @@ function parseBulanInfo(tglStr) {
     m = p[1].padStart(2, '0');
     y = p[2].slice(0, 4);
   }
-
   const mIdx = parseInt(m, 10) - 1;
-  if (y && mIdx >= 0 && mIdx < 12) {
-    return { key: `${y}-${m}`, label: `${namaBulan[mIdx]} ${y}` };
-  }
+  if (y && mIdx >= 0 && mIdx < 12) return { key: `${y}-${m}`, label: `${namaBulan[mIdx]} ${y}` };
   return { key: '0000-00', label: 'Lainnya' };
 }
 
 function normalisasiStatus(rawStatus) {
-  const s = String(rawStatus || '').trim();
-  const up = s.toUpperCase();
+  const up = String(rawStatus || '').trim().toUpperCase();
   if (up.includes('DONE') || up.includes('TERBIT SPH') || up.includes('PO')) return 'Terbit SPH';
   if (up.includes('BELUM DEAL') || up.includes('BATAL')) return 'Belum Deal';
   if (up.includes('MENUNGGU') || up.includes('RAB') || up.includes('PENDING')) return 'Pending / Proses';
@@ -371,7 +333,8 @@ function normalisasiData(rows) {
     const statusAsli = String(get('STATUS') || 'Perlu Follow Up').trim();
     const spk = String(get('SPK') || get('TINDAK LANJUT') || 'Perlu Follow Up').trim();
     const pic = String(get('NAMA PIC') || '').trim();
-    const hp = String(get('NO HP PIC') || '').trim();
+    let hp = String(get('NO HP PIC') || '').trim();
+    if (/^8\d+/.test(hp)) hp = '0' + hp;
     const bulanObj = parseBulanInfo(tglSurvey);
 
     return {
@@ -394,9 +357,6 @@ function normalisasiData(rows) {
   }).filter(x => x.nama !== '');
 }
 
-// ============================================================================
-// PENGAMBILAN DATA DARI GOOGLE APPS SCRIPT
-// ============================================================================
 async function muatData(manual = false) {
   const badge = document.getElementById('statusKoneksi');
   const banner = document.getElementById('bannerPreview');
@@ -455,13 +415,11 @@ function isiDropdownBulan() {
 function terapkanFilterGlobal() {
   const fBulan = document.getElementById('filterBulan').value;
   const fUp3 = document.getElementById('filterUp3').value;
-
   STATE.filteredRows = STATE.rawRows.filter(r => {
     const matchBulan = (fBulan === 'ALL') || (r.bulanKey === fBulan);
     const matchUp3 = (fUp3 === 'ALL') || (r.up3 === fUp3);
     return matchBulan && matchUp3;
   });
-
   document.getElementById('infoSync').textContent = `Sumber: ${STATE.sheetName} • Sinkron: ${STATE.updatedAt}`;
 }
 
@@ -497,7 +455,7 @@ function destroyCharts() {
 }
 
 // ============================================================================
-// TAB 1: FOLLOW UP PROSPEK
+// TAB 1: FOLLOW UP PROSPEK (DENGAN TOMBOL WHATSAPP PIC)
 // ============================================================================
 function renderTabFollowUp() {
   const data = STATE.filteredRows;
@@ -597,13 +555,16 @@ function renderTabFollowUp() {
               <th class="py-3 px-3">NAMA PELANGGAN</th>
               <th class="py-3 px-3">UP3</th>
               <th class="py-3 px-3">JENIS PEKERJAAN</th>
+              <th class="py-3 px-3">PIC / KONTAK</th>
               <th class="py-3 px-3 text-right">POTENSI NILAI (Rp)</th>
               <th class="py-3 px-3 text-center">STATUS</th>
               <th class="py-3 px-3">TINDAK LANJUT / SPK</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            ${listTabel.map((r, i) => `
+            ${listTabel.map((r, i) => {
+              const waNum = r.hp ? '62' + r.hp.replace(/^0+/, '').replace(/[^0-9]/g, '') : '';
+              return `
               <tr class="hover:bg-sky-50/70 transition ${i % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}">
                 <td class="py-2.5 px-3 text-center">
                   <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-[#003366] text-white font-bold text-[11px]">${i + 1}</span>
@@ -618,6 +579,10 @@ function renderTabFollowUp() {
                 <td class="py-2.5 px-3 text-slate-700 max-w-xs">
                   <div class="line-clamp-2" title="${escapeHtml(r.jenis)}">${escapeHtml(r.jenis || '-')}</div>
                 </td>
+                <td class="py-2.5 px-3 whitespace-nowrap">
+                  <div class="font-semibold text-slate-800">${escapeHtml(r.pic || '-')}</div>
+                  ${waNum ? `<a href="https://wa.me/${waNum}" target="_blank" class="inline-flex items-center gap-1 text-[11px] text-emerald-700 hover:underline font-medium">📱 ${escapeHtml(r.hp)}</a>` : '<span class="text-[11px] text-slate-400">-</span>'}
+                </td>
                 <td class="py-2.5 px-3 text-right font-bold text-slate-800 whitespace-nowrap">
                   ${r.nilai > 0 ? formatRupiah(r.nilai) : '<span class="text-slate-400 font-normal">-</span>'}
                 </td>
@@ -627,11 +592,11 @@ function renderTabFollowUp() {
                 <td class="py-2.5 px-3 whitespace-nowrap text-slate-700">
                   <div class="flex items-center gap-1.5">
                     <span>📄</span>
-                    <span class="truncate max-w-[180px]" title="${escapeHtml(r.spk)}">${escapeHtml(r.spk || 'Perlu Follow Up')}</span>
+                    <span class="truncate max-w-[170px]" title="${escapeHtml(r.spk)}">${escapeHtml(r.spk || 'Perlu Follow Up')}</span>
                   </div>
                 </td>
               </tr>
-            `).join('') || `<tr><td colspan="7" class="py-8 text-center text-slate-500">Tidak ada data pelanggan yang sesuai dengan filter.</td></tr>`}
+            `;}).join('') || `<tr><td colspan="8" class="py-8 text-center text-slate-500">Tidak ada data pelanggan yang sesuai dengan filter.</td></tr>`}
           </tbody>
         </table>
       </div>
@@ -1172,7 +1137,7 @@ function initChartsProbing() {
 }
 
 // ============================================================================
-// EXPORT EXCEL & MODAL PENGATURAN API
+// EXPORT EXCEL & EXPORT POWERPOINT (.PPTX) DINAMIS
 // ============================================================================
 function exportExcel() {
   if (!window.XLSX) return alert('Pustaka Excel sedang dimuat.');
@@ -1193,6 +1158,204 @@ function exportExcel() {
   const ws = XLSX.utils.json_to_sheet(rowsExport);
   XLSX.utils.book_append_sheet(wb, ws, 'Monitoring_EnerX');
   XLSX.writeFile(wb, 'Monitoring_EnerX_Hub_Bali_2026.xlsx');
+}
+
+function exportPPT() {
+  if (!window.PptxGenJS) return alert('Pustaka PowerPoint sedang dimuat, coba sesaat lagi.');
+  const data = STATE.filteredRows;
+  if (!data.length) return alert('Tidak ada data untuk diekspor ke PowerPoint.');
+
+  const total = data.length;
+  const pct = (n) => total ? Math.round((n / total) * 100) : 0;
+  const jmlSph = data.filter(r => r.statusGrup === 'Terbit SPH').length;
+  const jmlFollow = data.filter(r => r.statusGrup === 'Perlu Follow Up').length;
+  const jmlPending = data.filter(r => r.statusGrup === 'Pending / Proses').length;
+  const jmlBelum = data.filter(r => r.statusGrup === 'Belum Deal').length;
+
+  const nilaiDone = data.filter(r => r.statusAsli.toUpperCase().includes('DONE') || r.spk.toUpperCase().includes('PO')).reduce((a, b) => a + b.nilai, 0);
+  const nilaiSph = data.filter(r => r.statusGrup === 'Terbit SPH').reduce((a, b) => a + b.nilai, 0);
+  const nilaiAll = data.reduce((a, b) => a + b.nilai, 0);
+
+  const pptx = new PptxGenJS();
+  pptx.layout = 'LAYOUT_WIDE';
+  pptx.author = 'PLN Electricity Services - Ener-X Hub Bali';
+  pptx.title = 'Laporan Monitoring Ener-X Hub Bali 2026';
+
+  const NAVY = '003366';
+  const DARK_NAVY = '002855';
+  const CYAN = '00A2E9';
+  const YELLOW = 'FFF200';
+  const GREEN = '16A34A';
+  const AMBER = 'D97706';
+  const RED = 'DC2626';
+  const BG = 'F4F8FD';
+
+  function addSlideChrome(slide, title, sub, pageNum) {
+    slide.background = { color: BG };
+    slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.12, fill: { color: NAVY } });
+    slide.addShape(pptx.ShapeType.rect, { x: 9.5, y: 0, w: 3.83, h: 0.12, fill: { color: YELLOW } });
+    slide.addText(title, { x: 0.6, y: 0.28, w: 9.5, h: 0.45, fontSize: 20, bold: true, color: NAVY, fontFace: 'Arial' });
+    slide.addText(sub, { x: 0.6, y: 0.72, w: 9.5, h: 0.3, fontSize: 10.5, color: '475569', fontFace: 'Arial' });
+    slide.addShape(pptx.ShapeType.roundRect, { x: 10.4, y: 0.35, w: 2.35, h: 0.4, fill: { color: NAVY } });
+    slide.addText('PLN ELECTRICITY SERVICES', { x: 10.4, y: 0.35, w: 2.35, h: 0.4, fontSize: 8.5, bold: true, color: YELLOW, align: 'center', valign: 'middle' });
+    slide.addShape(pptx.ShapeType.line, { x: 0.6, y: 7.05, w: 12.13, h: 0, line: { color: 'CBD5E1', width: 1 } });
+    slide.addText('Ener-X Hub Bali • UID Bali 2026 | Electric Solution — Your Partner in Reliable Electricity', { x: 0.6, y: 7.1, w: 9, h: 0.28, fontSize: 8.5, color: '64748B' });
+    slide.addText(`Halaman ${pageNum}`, { x: 11.2, y: 7.1, w: 1.53, h: 0.28, fontSize: 8.5, bold: true, color: NAVY, align: 'right' });
+  }
+
+  // --- SLIDE 1: COVER ---
+  const s1 = pptx.addSlide();
+  s1.background = { color: DARK_NAVY };
+  s1.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 0.28, h: 7.5, fill: { color: YELLOW } });
+  s1.addShape(pptx.ShapeType.rect, { x: 0.28, y: 0, w: 0.12, h: 7.5, fill: { color: CYAN } });
+  s1.addShape(pptx.ShapeType.roundRect, { x: 1.0, y: 1.4, w: 4.5, h: 0.42, fill: { color: CYAN } });
+  s1.addText('LAPORAN MONITORING & EVALUASI PROBING', { x: 1.0, y: 1.4, w: 4.5, h: 0.42, fontSize: 10.5, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle' });
+  s1.addText('DASHBOARD ENER-X HUB', { x: 1.0, y: 2.05, w: 11, h: 0.85, fontSize: 42, bold: true, color: 'FFFFFF' });
+  s1.addText('WILAYAH KERJA UID BALI • 2025–2026', { x: 1.0, y: 2.9, w: 11, h: 0.65, fontSize: 28, bold: true, color: YELLOW });
+  s1.addText(`Sumber Data Live: ${STATE.sheetName} (${STATE.updatedAt})`, { x: 1.0, y: 3.75, w: 10, h: 0.5, fontSize: 13, color: 'CBD5E1' });
+
+  const metaCards = [
+    ['TOTAL PROSPEK', `${total} Pelanggan`],
+    ['KONVERSI SPH / DONE', `${jmlSph} Prospek (${pct(jmlSph)}%)`],
+    ['TOTAL POTENSI NILAI', formatRupiahSingkat(nilaiAll)]
+  ];
+  metaCards.forEach(([lbl, val], idx) => {
+    const cx = 1.0 + idx * 3.85;
+    s1.addShape(pptx.ShapeType.roundRect, { x: cx, y: 5.3, w: 3.55, h: 1.1, fill: { color: '004080' }, line: { color: CYAN, width: 1 } });
+    s1.addText(lbl, { x: cx + 0.2, y: 5.42, w: 3.15, h: 0.3, fontSize: 9.5, bold: true, color: CYAN });
+    s1.addText(val, { x: cx + 0.2, y: 5.75, w: 3.15, h: 0.45, fontSize: 18, bold: true, color: 'FFFFFF' });
+  });
+
+  // --- SLIDE 2: RINGKASAN EKSEKUTIF ---
+  const s2 = pptx.addSlide();
+  addSlideChrome(s2, '1. RINGKASAN EKSEKUTIF & STATUS PROBING', 'Rekapitulasi hasil probing pelanggan PT PLN Electricity Services di UID Bali', 2);
+
+  const kpiCards = [
+    ['TOTAL PROSPEK', String(total), 'Pelanggan Terdata', NAVY],
+    ['TERBIT SPH / DONE', String(jmlSph), `${pct(jmlSph)}% Konversi Positif`, GREEN],
+    ['FOLLOW UP & PENDING', String(jmlFollow + jmlPending), `${pct(jmlFollow + jmlPending)}% Proses Aktif`, AMBER],
+    ['BELUM DEAL', String(jmlBelum), `${pct(jmlBelum)}% Perlu Pendekatan`, RED]
+  ];
+  kpiCards.forEach(([kt, kv, ks, kc], i) => {
+    const kx = 0.6 + i * 3.1;
+    s2.addShape(pptx.ShapeType.roundRect, { x: kx, y: 1.25, w: 2.85, h: 1.35, fill: { color: 'FFFFFF' }, line: { color: kc, width: 1.5 } });
+    s2.addText(kt, { x: kx + 0.18, y: 1.35, w: 2.5, h: 0.28, fontSize: 9.5, bold: true, color: kc });
+    s2.addText(kv, { x: kx + 0.18, y: 1.65, w: 2.5, h: 0.5, fontSize: 28, bold: true, color: '0F172A' });
+    s2.addText(ks, { x: kx + 0.18, y: 2.18, w: 2.5, h: 0.28, fontSize: 10, color: '64748B' });
+  });
+
+  s2.addChart(pptx.ChartType.doughnut, [{
+    name: 'Status Prospek',
+    labels: ['Terbit SPH / Done', 'Perlu Follow Up', 'Pending / RAB', 'Belum Deal'],
+    values: [jmlSph, jmlFollow, jmlPending, jmlBelum]
+  }], {
+    x: 0.6, y: 2.85, w: 5.7, h: 3.9,
+    showLegend: true, legendPos: 'r', showPercent: true,
+    chartColors: [GREEN, AMBER, CYAN, RED]
+  });
+
+  s2.addShape(pptx.ShapeType.roundRect, { x: 6.55, y: 2.85, w: 6.18, h: 3.9, fill: { color: 'FFFFFF' }, line: { color: 'CBD5E1', width: 1 } });
+  s2.addText('RINGKASAN POTENSI NILAI & CAPAIAN', { x: 6.8, y: 3.05, w: 5.7, h: 0.35, fontSize: 12.5, bold: true, color: NAVY });
+  const bulletSummary = [
+    `▸ Total Potensi Keseluruhan: ${formatRupiah(nilaiAll)}`,
+    `▸ Total Nilai Terbit SPH / Done: ${formatRupiah(nilaiSph)}`,
+    `▸ Realisasi Done / PO / BAST: ${formatRupiah(nilaiDone)}`,
+    `▸ Tingkat Konversi SPH/Done: ${pct(jmlSph)}% (${jmlSph} dari ${total} pelanggan)`,
+    `▸ Prospek Aktif Follow Up / RAB: ${jmlFollow + jmlPending} pelanggan`
+  ];
+  s2.addText(bulletSummary.join('\n\n'), { x: 6.8, y: 3.55, w: 5.7, h: 3.0, fontSize: 11, color: '1E293B', valign: 'top' });
+
+  // --- SLIDE 3: SEBARAN WILAYAH UP3 ---
+  const s3 = pptx.addSlide();
+  addSlideChrome(s3, '2. EVALUASI SEBARAN WILAYAH PER UP3', 'Klasifikasi otomatis berdasarkan alamat pelanggan pada 3 wilayah kerja UP3 Bali', 3);
+
+  const up3List = ['BALI SELATAN', 'BALI UTARA', 'BALI TIMUR'];
+  const up3Stats = up3List.map(u => {
+    const sub = data.filter(r => r.up3 === u);
+    return {
+      label: 'UP3 ' + u.charAt(0) + u.slice(1).toLowerCase(),
+      total: sub.length,
+      sph: sub.filter(r => r.statusGrup === 'Terbit SPH').length,
+      fu: sub.filter(r => r.statusGrup === 'Perlu Follow Up' || r.statusGrup === 'Pending / Proses').length,
+      nilai: sub.reduce((a, b) => a + b.nilai, 0)
+    };
+  });
+
+  s3.addChart(pptx.ChartType.bar, [{
+    name: 'Jumlah Pelanggan',
+    labels: up3Stats.map(x => x.label),
+    values: up3Stats.map(x => x.total)
+  }], {
+    x: 0.6, y: 1.3, w: 5.8, h: 5.4,
+    barDir: 'col', showValue: true, showLegend: false,
+    chartColors: [NAVY, '0072BC', CYAN]
+  });
+
+  const tblUp3 = [
+    [
+      { text: 'Wilayah UP3', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY } },
+      { text: 'Total', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY, align: 'center' } },
+      { text: 'SPH/Done', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY, align: 'center' } },
+      { text: 'Follow Up', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY, align: 'center' } },
+      { text: 'Potensi Nilai', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY, align: 'right' } }
+    ],
+    ...up3Stats.map(u => [
+      { text: u.label, options: { bold: true } },
+      { text: String(u.total), options: { align: 'center' } },
+      { text: String(u.sph), options: { align: 'center', color: GREEN, bold: true } },
+      { text: String(u.fu), options: { align: 'center', color: AMBER, bold: true } },
+      { text: formatRupiahSingkat(u.nilai), options: { align: 'right' } }
+    ]),
+    [
+      { text: 'TOTAL UID BALI', options: { bold: true, fill: 'E0F2FE', color: NAVY } },
+      { text: String(total), options: { bold: true, fill: 'E0F2FE', color: NAVY, align: 'center' } },
+      { text: String(jmlSph), options: { bold: true, fill: 'E0F2FE', color: GREEN, align: 'center' } },
+      { text: String(jmlFollow + jmlPending), options: { bold: true, fill: 'E0F2FE', color: AMBER, align: 'center' } },
+      { text: formatRupiahSingkat(nilaiAll), options: { bold: true, fill: 'E0F2FE', color: NAVY, align: 'right' } }
+    ]
+  ];
+  s3.addTable(tblUp3, { x: 6.7, y: 1.3, w: 6.03, rowH: 0.52, fontSize: 10.5, border: { color: 'CBD5E1', pt: 0.75 } });
+
+  s3.addShape(pptx.ShapeType.roundRect, { x: 6.7, y: 4.3, w: 6.03, h: 2.4, fill: { color: 'FFFFFF' }, line: { color: CYAN, width: 1.5 } });
+  s3.addText('ANALISIS & REKOMENDASI TINDAK LANJUT', { x: 6.9, y: 4.45, w: 5.6, h: 0.35, fontSize: 11.5, bold: true, color: NAVY });
+  s3.addText(
+    `1. Kawal ${jmlSph} pelanggan berstatus Terbit SPH/Done agar segera terbit SPK/PO.\n` +
+    `2. Percepat penyusunan RAB & follow up untuk ${jmlFollow + jmlPending} prospek aktif.\n` +
+    `3. Lakukan negosiasi ulang & penawaran bundling pada ${jmlBelum} prospek Belum Deal.`,
+    { x: 6.9, y: 4.9, w: 5.6, h: 1.65, fontSize: 10, color: '1E293B', valign: 'top' }
+  );
+
+  // --- SLIDE 4: TOP PROSPEK PRIORITAS ---
+  const s4 = pptx.addSlide();
+  addSlideChrome(s4, '3. DAFTAR TOP PROSPEK BERDASARKAN POTENSI NILAI', 'Urutan prospek pelanggan dengan nilai penawaran tertinggi di UID Bali', 4);
+
+  const topProspek = [...data].sort((a, b) => b.nilai - a.nilai).slice(0, 8);
+  const tblTop = [
+    [
+      { text: 'No', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY, align: 'center' } },
+      { text: 'Nama Pelanggan', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY } },
+      { text: 'Wilayah UP3', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY, align: 'center' } },
+      { text: 'Jenis Pekerjaan', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY } },
+      { text: 'Potensi Nilai', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY, align: 'right' } },
+      { text: 'Status', options: { bold: true, color: 'FFFFFF', fill: DARK_NAVY, align: 'center' } }
+    ],
+    ...topProspek.map((r, i) => [
+      { text: String(i + 1), options: { align: 'center' } },
+      { text: r.nama, options: { bold: true } },
+      { text: r.up3, options: { align: 'center', fontSize: 9 } },
+      { text: r.jenis, options: { fontSize: 9 } },
+      { text: r.nilai > 0 ? formatRupiah(r.nilai) : '-', options: { align: 'right', bold: true } },
+      { text: r.statusAsli, options: { align: 'center', bold: true, color: r.statusGrup === 'Terbit SPH' ? GREEN : (r.statusGrup === 'Belum Deal' ? RED : AMBER) } }
+    ])
+  ];
+  s4.addTable(tblTop, {
+    x: 0.6, y: 1.3, w: 12.13,
+    colW: [0.55, 3.2, 1.5, 3.38, 1.85, 1.65],
+    rowH: 0.56, fontSize: 9.5,
+    border: { color: 'CBD5E1', pt: 0.75 }
+  });
+
+  pptx.writeFile({ fileName: 'Laporan_Monitoring_EnerX_Hub_Bali_2026.pptx' });
 }
 
 function bukaModalApi() {
@@ -1225,7 +1388,6 @@ function escapeHtml(str) {
   return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-// Jalankan saat halaman siap
 muatData(false);
 </script>
 </body>
