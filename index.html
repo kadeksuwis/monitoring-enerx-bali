@@ -1,0 +1,1232 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Monitoring Ener-X Hub & UID Bali 2026 — PLN Electricity Services</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #f0f7ff 0%, #f8fafc 45%, #eef6fb 100%);
+      color: #0f172a;
+    }
+    .pln-navy { background-color: #003366; }
+    .pln-navy-text { color: #003366; }
+    .pln-cyan { background-color: #00A2E9; }
+    .pln-yellow { background-color: #FFF200; }
+    .card-shadow { box-shadow: 0 4px 20px -2px rgba(0, 51, 102, 0.08); }
+    .tab-active {
+      background: #003366;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 51, 102, 0.25);
+    }
+    .tab-inactive {
+      background: #ffffff;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+    }
+    .tab-inactive:hover {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+  <!-- TOP BRAND HEADER (Mengikuti Desain Danantara & PLN Electricity Services) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+      <!-- Logo Kiri: Danantara Indonesia (Mendukung file lokal img/danantara.png atau fallback SVG) -->
+      <div class="flex items-center gap-3">
+        <img src="img/danantara.png" alt="Danantara Indonesia" class="h-10 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden')">
+        <div class="hidden flex items-center gap-2.5">
+          <svg class="w-9 h-9" viewBox="0 0 40 40" fill="none">
+            <path d="M8 6H20C27.732 6 34 12.268 34 20C34 27.732 27.732 34 20 34H8V6Z" fill="#0F172A"/>
+            <path d="M8 14H22C25.3137 14 28 16.6863 28 20C28 23.3137 25.3137 26 22 26H8V14Z" fill="#DC2626"/>
+            <circle cx="15" cy="20" r="4" fill="#FFFFFF"/>
+          </svg>
+          <div class="leading-tight">
+            <div class="font-extrabold text-slate-900 text-base tracking-tight">Danantara</div>
+            <div class="font-semibold text-slate-600 text-xs">Indonesia</div>
+          </div>
+        </div>
+        <div class="h-7 w-[1px] bg-slate-200 hidden sm:block"></div>
+        <span class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 text-[#003366] border border-sky-200">
+          ENER-X HUB BALI • UID BALI 2026
+        </span>
+      </div>
+
+      <!-- Kontrol API & Status Koneksi -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="statusKoneksi" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span>Menunggu URL API</span>
+        </span>
+        <button onclick="bukaModalApi()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+          ⚙️ Atur API Spreadsheet
+        </button>
+        <button onclick="muatData(true)" title="Refresh data dari Spreadsheet" class="p-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-[#003366] border border-sky-200 transition">
+          🔄
+        </button>
+
+        <!-- Logo Kanan: PLN Electricity Services -->
+        <div class="ml-1 pl-3 border-l border-slate-200 flex items-center gap-2">
+          <img src="img/pln-es.png" alt="PLN Electricity Services" class="h-10 object-contain" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden')">
+          <div class="hidden flex items-center gap-2">
+            <div class="w-9 h-9 rounded bg-[#FFF200] flex items-center justify-center shadow-sm border border-yellow-300">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                <path d="M13 2L4 14H11L10 22L20 10H13L13 2Z" fill="#ED1C24"/>
+                <path d="M3 7H9M3 11H7M15 13H21M17 17H21" stroke="#00A2E9" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="leading-tight">
+              <div class="font-extrabold text-[#0072BC] text-sm tracking-wide">PLN</div>
+              <div class="font-semibold text-slate-600 text-[11px]">Electricity Services</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+    
+    <!-- Banner Info Mode Preview jika API belum diisi -->
+    <div id="bannerPreview" class="hidden mb-5 bg-gradient-to-r from-[#003366] to-[#005599] text-white rounded-xl p-4 shadow-md flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <span class="text-xl">📊</span>
+        <div class="text-xs sm:text-sm">
+          <p class="font-bold">Mode Pratinjau (Data Sampel Sheet "Probing Esol")</p>
+          <p class="text-sky-100 mt-0.5">URL API Google Spreadsheet belum dimasukkan. Klik tombol <b>"Atur API Spreadsheet"</b> di kanan atas (atau isi variabel <code class="bg-white/20 px-1 rounded">DEFAULT_API_URL</code> di kode) untuk menghubungkan data live Anda.</p>
+        </div>
+      </div>
+      <button onclick="bukaModalApi()" class="px-3.5 py-2 rounded-lg bg-[#FFF200] hover:bg-yellow-300 text-[#003366] font-bold text-xs shadow shrink-0 transition">
+        Hubungkan Spreadsheet Sekarang
+      </button>
+    </div>
+
+    <!-- NAVIGASI 3 TAB UTAMA -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-6">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 w-full lg:w-auto">
+        <button id="btn-tab-1" onclick="gantiTab('followup')" class="tab-active px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+          <span>📋</span>
+          <span>1. Follow Up Prospek</span>
+        </button>
+        <button id="btn-tab-2" onclick="gantiTab('callback')" class="tab-inactive px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+          <span>📞</span>
+          <span>2. Evaluasi Wilayah & Callback</span>
+        </button>
+        <button id="btn-tab-3" onclick="gantiTab('probing')" class="tab-inactive px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+          <span>📈</span>
+          <span>3. Resume Probing Pelanggan</span>
+        </button>
+      </div>
+
+      <!-- Filter Global Bulan & Wilayah UP3 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="filterBulan" onchange="renderSemua()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#003366]">
+          <option value="ALL">📅 Semua Periode Bulan</option>
+        </select>
+        <select id="filterUp3" onchange="renderSemua()" class="bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#003366]">
+          <option value="ALL">📍 Semua Wilayah UP3</option>
+          <option value="BALI SELATAN">UP3 Bali Selatan</option>
+          <option value="BALI TIMUR">UP3 Bali Timur</option>
+          <option value="BALI UTARA">UP3 Bali Utara</option>
+        </select>
+        <button onclick="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg px-3 py-2 text-xs font-semibold shadow-sm transition flex items-center gap-1">
+          <span>📥</span> Export
+        </button>
+      </div>
+    </div>
+
+    <!-- KONTEN DINAMIS PER TAB -->
+    <div id="kontenTab"></div>
+
+  </main>
+
+  <!-- FOOTER DEKORATIF (Ilustrasi Siluet Bali, Panel Surya, SPKLU & Electric Solution) -->
+  <footer class="mt-10 bg-white border-t border-slate-200 relative overflow-hidden">
+    <div class="w-full h-24 bg-gradient-to-b from-sky-50/60 to-sky-100/90 relative overflow-hidden">
+      <svg class="w-full h-full object-cover" viewBox="0 0 1440 120" preserveAspectRatio="none">
+        <!-- Bukit Halus -->
+        <path d="M0,95 Q240,55 480,85 T960,75 T1440,85 L1440,120 L0,120 Z" fill="#dbeafe" opacity="0.7"/>
+        <path d="M0,105 Q360,75 720,98 T1440,90 L1440,120 L0,120 Z" fill="#bfdbfe" opacity="0.8"/>
+        <!-- Siluet Pura Bali Kiri -->
+        <g transform="translate(65, 22)" fill="#1e3a8a" opacity="0.85">
+          <rect x="18" y="65" width="44" height="33" rx="2"/>
+          <polygon points="10,65 40,48 70,65"/>
+          <polygon points="15,50 40,34 65,50"/>
+          <polygon points="20,36 40,21 60,36"/>
+          <polygon points="26,23 40,10 54,23"/>
+          <polygon points="33,12 40,2 47,12"/>
+        </g>
+        <!-- Siluet Panel Surya & SPKLU Kanan -->
+        <g transform="translate(1050, 38)" opacity="0.9">
+          <polygon points="0,45 45,25 75,35 30,55" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.5"/>
+          <rect x="33" y="48" width="6" height="25" fill="#334155"/>
+          <polygon points="85,45 130,25 160,35 115,55" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.5"/>
+          <rect x="118" y="48" width="6" height="25" fill="#334155"/>
+          <!-- Tiang SPKLU -->
+          <rect x="185" y="18" width="22" height="55" rx="3" fill="#0284c7"/>
+          <rect x="189" y="24" width="14" height="12" rx="1" fill="#e0f2fe"/>
+          <path d="M196 42L192 50H196L195 57L201 48H197L196 42Z" fill="#facc15"/>
+        </g>
+      </svg>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-100 text-amber-600 font-bold">💡</span>
+        <span><b class="text-[#003366]">electric solution</b> — your partner in reliable electricity</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="infoSync">Terakhir diperbarui: -</span>
+        <span class="font-bold text-[#003366]">www.plnes.co.id</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL PENGATURAN URL API SPREADSHEET -->
+  <div id="modalApi" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-extrabold text-lg text-[#003366]">Hubungkan API Google Spreadsheet</h3>
+        <button onclick="tutupModalApi()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed mb-3">
+        Masukkan URL <b>Web App</b> hasil Deploy dari Google Apps Script (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">https://script.google.com/macros/s/.../exec</code>). URL akan disimpan otomatis di browser Anda.
+      </p>
+      <label class="block text-xs font-bold text-slate-700 mb-1">URL Web App Google Apps Script:</label>
+      <input id="inputApiUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#003366] mb-4">
+      <div class="flex items-center justify-between gap-2">
+        <button onclick="resetApiUrl()" class="text-xs text-red-600 hover:underline font-medium">Gunakan Data Pratinjau</button>
+        <div class="flex gap-2">
+          <button onclick="tutupModalApi()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
+          <button onclick="simpanApiUrl()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#003366] hover:bg-[#002244] text-white shadow">Simpan & Muat Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ============================================================================
+// KONFIGURASI API (KOSONGKAN DI SINI - ISI MELALUI TOMBOL DI WEB ATAU TEMPEL NANTI)
+// ============================================================================
+const DEFAULT_API_URL = '';
+
+let STATE = {
+  apiUrl: localStorage.getItem('pln_enerx_api_url') || DEFAULT_API_URL,
+  tab: 'followup',
+  rawRows: [],
+  filteredRows: [],
+  searchQuery: '',
+  filterStatus: 'ALL',
+  sheetName: 'Probing Esol',
+  updatedAt: '-',
+  isPreview: true,
+  charts: {}
+};
+
+// ============================================================================
+// DATA SAMPEL (DIAMBIL DARI SHEET "Probing Esol" UNTUK PRATINJAU SAAT API KOSONG)
+// ============================================================================
+const SAMPLE_ROWS = [
+  { "NO": "1", "NAMA PELANGGAN": "FUEL PUMP PERTAMINA", "ALAMAT PELANGGAN": "Jl. Airport Ngurah Rai, Tuban, Kec. Kuta, Kab. Badung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "22/09/2025", "NO HP PIC": "81246882538", "NAMA PIC": "Pak Endrik", "TINDAK LANJUT": "Menunggu Feedback", "POTENSI NILAI": "", "STATUS": "Menunggu Feedback", "SPK": "Perlu Follow Up" },
+  { "NO": "2", "NAMA PELANGGAN": "PT. HFB (HAPPINES VILLAS)", "ALAMAT PELANGGAN": "Jl. Sri Wedari, Gianyar, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "23/09/2025", "NO HP PIC": "87806982847", "NAMA PIC": "Pak Pras", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "Rp47,500,000", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
+  { "NO": "3", "NAMA PELANGGAN": "BANDARA I GUSTI NGURAH RAI", "ALAMAT PELANGGAN": "Jl. Airport Ngurah Rai, Tuban, Kec. Kuta, Kab. Badung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "23/09/2025", "NO HP PIC": "81246882538", "NAMA PIC": "Pak Endrik", "TINDAK LANJUT": "", "POTENSI NILAI": "", "STATUS": "Menunggu Feedback", "SPK": "Perlu Follow Up" },
+  { "NO": "4", "NAMA PELANGGAN": "AYANA RESORT GROUP", "ALAMAT PELANGGAN": "Jimbaran, Kec. Kuta Selatan, Kab. Badung, Bali", "JENIS PEKERJAAN": "SEWA GENSET", "TANGGAL SURVEY & PROBING": "26/09/2025", "NO HP PIC": "81236001414", "NAMA PIC": "Pak Ernawan", "TINDAK LANJUT": "Ada Perubahan Harga Oleh Mitra", "POTENSI NILAI": "298224000", "STATUS": "Done", "SPK": "Sudah PO sesuai SPH Berikutnya" },
+  { "NO": "5", "NAMA PELANGGAN": "BALI PECATU GRAHA", "ALAMAT PELANGGAN": "Uluwatu, Pecatu, Kuta Selatan, Kab. Badung, Bali 80361", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "2025-11-04", "NO HP PIC": "87861556727", "NAMA PIC": "Pak Wayan Ardika", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "24810000", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
+  { "NO": "6", "NAMA PELANGGAN": "LEVEL 21 MALL", "ALAMAT PELANGGAN": "Jl. Teuku Umar No.1, Dauh Puri Klod, Kota Denpasar, Bali", "JENIS PEKERJAAN": "SEWA UGB DAYA 250KVA", "TANGGAL SURVEY & PROBING": "2025-12-04", "NO HP PIC": "89690807656", "NAMA PIC": "Pak Syaiful Abdi", "TINDAK LANJUT": "Belum Deal", "POTENSI NILAI": "Rp44,000,000", "STATUS": "Belum Deal", "SPK": "Perlu Follow Up" },
+  { "NO": "7", "NAMA PELANGGAN": "BULELENG ALAM ASRI", "ALAMAT PELANGGAN": "Ds. Gunungsari, Buleleng", "JENIS PEKERJAAN": "INSTALASI BARU, EV CHARGING, PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "22/12/2025", "NO HP PIC": "8113920801", "NAMA PIC": "Bu Ayu", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "", "STATUS": "Perlu Follow Up", "SPK": "Perlu Follow Up" },
+  { "NO": "8", "NAMA PELANGGAN": "UNDIKSHA (Edutel)", "ALAMAT PELANGGAN": "Kaliuntu, Singaraja, Buleleng", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "18/12/2025", "NO HP PIC": "8124659129", "NAMA PIC": "Pak Anom", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "16530940", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
+  { "NO": "9", "NAMA PELANGGAN": "UNDIKSHA (Kampus Bawah)", "ALAMAT PELANGGAN": "Ahmad Yani, Singaraja, Buleleng", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "18/12/2025", "NO HP PIC": "8124659129", "NAMA PIC": "Pak Anom", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "15697090", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
+  { "NO": "10", "NAMA PELANGGAN": "UNDIKSHA (Kampus Tengah)", "ALAMAT PELANGGAN": "Jl. Udayana No. 11, Singaraja, Buleleng", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "18/12/2025", "NO HP PIC": "8124659129", "NAMA PIC": "Pak Anom", "TINDAK LANJUT": "Perlu Follow Up", "POTENSI NILAI": "25773050", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
+  { "NO": "11", "NAMA PELANGGAN": "AIRNAV DENPASAR", "ALAMAT PELANGGAN": "Bandara International Ngurah Rai, Tuban, Badung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO & CUBICLE", "TANGGAL SURVEY & PROBING": "19/12/2025", "NO HP PIC": "", "NAMA PIC": "", "TINDAK LANJUT": "Done Pengerjaan", "POTENSI NILAI": "131371140", "STATUS": "Terbit SPH", "SPK": "Sudah PO sesuai SPH Berikutnya" },
+  { "NO": "12", "NAMA PELANGGAN": "TANADEWA RESORT UBUD", "ALAMAT PELANGGAN": "Jl. Padang Getas, Ubud, Kabupaten Gianyar, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "05/01/2026", "NO HP PIC": "81338128644", "NAMA PIC": "I Made Gustina", "TINDAK LANJUT": "Belum Deal", "POTENSI NILAI": "15600000", "STATUS": "Belum Deal", "SPK": "Sudah Dengan Mitra Lain" },
+  { "NO": "13", "NAMA PELANGGAN": "PERUMDA AIR MINUM TIRTA AMERTHA JATI JEMBRANA", "ALAMAT PELANGGAN": "Jl. Udayana No.29X, Negara, Kabupaten Jembrana, Bali", "JENIS PEKERJAAN": "Pembangunan Jaringan JTR sepanjang 600M", "TANGGAL SURVEY & PROBING": "14/01/2026", "NO HP PIC": "81234433935", "NAMA PIC": "IB Kurniawan", "TINDAK LANJUT": "Belum Deal", "POTENSI NILAI": "285770330", "STATUS": "Belum Deal", "SPK": "Sudah Dengan Mitra Lain" },
+  { "NO": "14", "NAMA PELANGGAN": "RSUD BULELENG", "ALAMAT PELANGGAN": "Jl. Ngurah Rai No.30, Singaraja, Buleleng", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "20/02/2026", "NO HP PIC": "8123999111", "NAMA PIC": "Bagian Umum", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "19795390", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
+  { "NO": "15", "NAMA PELANGGAN": "RSUD KAB KLUNGKUNG", "ALAMAT PELANGGAN": "Jl. Flamboyan No.40, Semarapura, Klungkung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "15/03/2026", "NO HP PIC": "8133888222", "NAMA PIC": "Pak Wayan", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "16959310", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
+  { "NO": "16", "NAMA PELANGGAN": "RS MANGUSADA", "ALAMAT PELANGGAN": "Jl. Raya Kapal, Mengwi, Kabupaten Badung, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "12/04/2026", "NO HP PIC": "8124600123", "NAMA PIC": "IPSRS RS", "TINDAK LANJUT": "Done", "POTENSI NILAI": "153096120", "STATUS": "Done", "SPK": "PO/SPK BAST" },
+  { "NO": "17", "NAMA PELANGGAN": "HARRIS HOTEL SUNSET ROAD", "ALAMAT PELANGGAN": "Jl. Pura Mertasari, Pemogan, Denpasar Selatan, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "18/05/2026", "NO HP PIC": "8199911122", "NAMA PIC": "Chief Eng", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "37359420", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
+  { "NO": "18", "NAMA PELANGGAN": "PT ALKONUSA TEKNIK INTERKON", "ALAMAT PELANGGAN": "Denpasar Selatan, Kota Denpasar, Bali", "JENIS PEKERJAAN": "PERMOHONAN NIDI DAN SLO", "TANGGAL SURVEY & PROBING": "10/06/2026", "NO HP PIC": "8123456789", "NAMA PIC": "Pak Budi", "TINDAK LANJUT": "Done", "POTENSI NILAI": "24110800", "STATUS": "Done", "SPK": "PO/SPK BAST" },
+  { "NO": "19", "NAMA PELANGGAN": "BANK BRI KC DENPASAR RENON", "ALAMAT PELANGGAN": "Jl. Dr. Kusuma Atmaja No.1, Panjer, Denpasar Selatan, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "09/07/2026", "NO HP PIC": "087862320238", "NAMA PIC": "Pak IGD Sumantra", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "45000000", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" },
+  { "NO": "20", "NAMA PELANGGAN": "VISESA UBUD RESORT", "ALAMAT PELANGGAN": "Jl. Suweta, Kecamatan Ubud, Kabupaten Gianyar, Bali", "JENIS PEKERJAAN": "PEMELIHARAAN TRAFO&CUBICLE", "TANGGAL SURVEY & PROBING": "11/08/2026", "NO HP PIC": "085953883387", "NAMA PIC": "Pak Made Suarjaya", "TINDAK LANJUT": "Terbit SPH", "POTENSI NILAI": "68500000", "STATUS": "Terbit SPH", "SPK": "Perlu Follow Up" }
+];
+
+// ============================================================================
+// PARSER & NORMALISASI DATA DARI SHEET "Probing Esol"
+// ============================================================================
+function parseNominal(val) {
+  if (val === null || val === undefined || val === '') return 0;
+  if (typeof val === 'number') return val;
+  let s = String(val).replace(/Rp/gi, '').replace(/\s+/g, '').trim();
+  if (s.includes(',') && s.includes('.')) {
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+      s = s.replace(/\./g, '').replace(',', '.');
+    } else {
+      s = s.replace(/,/g, '');
+    }
+  } else if (s.includes(',')) {
+    const parts = s.split(',');
+    if (parts[parts.length - 1].length === 2) s = s.replace(',', '.');
+    else s = s.replace(/,/g, '');
+  } else if (s.includes('.')) {
+    const parts = s.split('.');
+    if (parts[parts.length - 1].length === 3) s = s.replace(/\./g, '');
+  }
+  const num = parseFloat(s.replace(/[^0-9.-]/g, ''));
+  return isNaN(num) ? 0 : num;
+}
+
+function formatRupiah(angka) {
+  return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(angka || 0);
+}
+
+function formatRupiahSingkat(angka) {
+  if (angka >= 1e9) return 'Rp ' + (angka / 1e9).toFixed(2).replace('.', ',') + ' Miliar';
+  if (angka >= 1e6) return 'Rp ' + (angka / 1e6).toFixed(1).replace('.', ',') + ' Juta';
+  return formatRupiah(angka);
+}
+
+function deteksiUP3(alamat) {
+  const a = String(alamat || '').toUpperCase();
+  if (a.includes('BULELENG') || a.includes('SINGARAJA') || a.includes('JEMBRANA') || a.includes('NEGARA') || a.includes('PEKUTATAN') || a.includes('MENDOYO') || a.includes('MUNDUK') || a.includes('SERIRIT') || a.includes('BANJAR') || a.includes('KALIUNTU')) {
+    return 'BALI UTARA';
+  }
+  if (a.includes('GIANYAR') || a.includes('UBUD') || a.includes('PAYANGAN') || a.includes('TEGALALANG') || a.includes('BLAHBATUH') || a.includes('KLUNGKUNG') || a.includes('SEMARAPURA') || a.includes('BANGLI') || a.includes('KARANGASEM') || a.includes('RENDANG')) {
+    return 'BALI TIMUR';
+  }
+  return 'BALI SELATAN';
+}
+
+function kategoriPekerjaan(jenis) {
+  const j = String(jenis || '').toUpperCase();
+  if (j.includes('TRAFO') || j.includes('CUBICLE') || j.includes('JARINGAN') || j.includes('INSTALASI') || j.includes('GENSET') || j.includes('UGB')) {
+    return 'Pemeliharaan Trafo, Cubicle & Jaringan';
+  }
+  if (j.includes('SPKLU') || j.includes('EV CHARGING')) {
+    return 'Penawaran SPKLU & EV Charging';
+  }
+  if (j.includes('NIDI') || j.includes('SLO')) {
+    return 'Permohonan NIDI dan SLO';
+  }
+  return 'Layanan & Assesmen Lainnya';
+}
+
+function parseBulanInfo(tglStr) {
+  const s = String(tglStr || '').trim();
+  if (!s) return { key: '0000-00', label: 'Tanpa Tanggal' };
+  
+  const namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  let y = '', m = '';
+
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+    y = s.slice(0, 4);
+    m = s.slice(5, 7);
+  } else if (/^\d{1,2}\/\d{1,2}\/\d{4}/.test(s)) {
+    const p = s.split('/');
+    m = p[1].padStart(2, '0');
+    y = p[2].slice(0, 4);
+  }
+
+  const mIdx = parseInt(m, 10) - 1;
+  if (y && mIdx >= 0 && mIdx < 12) {
+    return { key: `${y}-${m}`, label: `${namaBulan[mIdx]} ${y}` };
+  }
+  return { key: '0000-00', label: 'Lainnya' };
+}
+
+function normalisasiStatus(rawStatus) {
+  const s = String(rawStatus || '').trim();
+  const up = s.toUpperCase();
+  if (up.includes('DONE') || up.includes('TERBIT SPH') || up.includes('PO')) return 'Terbit SPH';
+  if (up.includes('BELUM DEAL') || up.includes('BATAL')) return 'Belum Deal';
+  if (up.includes('MENUNGGU') || up.includes('RAB') || up.includes('PENDING')) return 'Pending / Proses';
+  return 'Perlu Follow Up';
+}
+
+function normalisasiData(rows) {
+  return rows.map((r, idx) => {
+    const get = (k) => {
+      if (r[k] !== undefined) return r[k];
+      const foundKey = Object.keys(r).find(key => key.trim().toUpperCase() === k.toUpperCase());
+      return foundKey ? r[foundKey] : '';
+    };
+
+    const nama = String(get('NAMA PELANGGAN') || '').trim();
+    const alamat = String(get('ALAMAT PELANGGAN') || '').trim();
+    const jenis = String(get('JENIS PEKERJAAN') || '').trim();
+    const tglSurvey = String(get('TANGGAL SURVEY & PROBING') || '').trim();
+    const nilaiRaw = get('POTENSI NILAI');
+    const statusAsli = String(get('STATUS') || 'Perlu Follow Up').trim();
+    const spk = String(get('SPK') || get('TINDAK LANJUT') || 'Perlu Follow Up').trim();
+    const pic = String(get('NAMA PIC') || '').trim();
+    const hp = String(get('NO HP PIC') || '').trim();
+    const bulanObj = parseBulanInfo(tglSurvey);
+
+    return {
+      no: get('NO') || (idx + 1),
+      nama,
+      alamat,
+      up3: deteksiUP3(alamat),
+      jenis,
+      kategoriKerja: kategoriPekerjaan(jenis),
+      tglSurvey,
+      bulanKey: bulanObj.key,
+      bulanLabel: bulanObj.label,
+      nilai: parseNominal(nilaiRaw),
+      statusAsli,
+      statusGrup: normalisasiStatus(statusAsli),
+      spk,
+      pic,
+      hp
+    };
+  }).filter(x => x.nama !== '');
+}
+
+// ============================================================================
+// PENGAMBILAN DATA DARI GOOGLE APPS SCRIPT
+// ============================================================================
+async function muatData(manual = false) {
+  const badge = document.getElementById('statusKoneksi');
+  const banner = document.getElementById('bannerPreview');
+
+  if (!STATE.apiUrl) {
+    STATE.isPreview = true;
+    STATE.rawRows = normalisasiData(SAMPLE_ROWS);
+    STATE.sheetName = 'Probing Esol (Pratinjau)';
+    STATE.updatedAt = 'Mode Pratinjau Lokal';
+    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200';
+    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Mode Pratinjau</span>`;
+    banner.classList.remove('hidden');
+    isiDropdownBulan();
+    renderSemua();
+    return;
+  }
+
+  badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-sky-50 text-sky-800 border border-sky-200';
+  badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-500 animate-ping"></span><span>Memuat Spreadsheet...</span>`;
+
+  try {
+    const res = await fetch(STATE.apiUrl);
+    const json = await res.json();
+    if (!json.ok) throw new Error(json.error || 'Gagal membaca data Spreadsheet');
+
+    STATE.isPreview = false;
+    STATE.rawRows = normalisasiData(json.rows || []);
+    STATE.sheetName = json.sheetName || 'Probing Esol';
+    STATE.updatedAt = json.updatedAt || new Date().toLocaleTimeString('id-ID');
+
+    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Terhubung: ${escapeHtml(STATE.sheetName)} (${STATE.rawRows.length} baris)</span>`;
+    banner.classList.add('hidden');
+
+    isiDropdownBulan();
+    renderSemua();
+  } catch (err) {
+    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200';
+    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span>Koneksi API Gagal</span>`;
+    if (manual) alert('Gagal mengambil data dari Spreadsheet:\n' + err.message);
+  }
+}
+
+function isiDropdownBulan() {
+  const sel = document.getElementById('filterBulan');
+  const currentVal = sel.value;
+  const mapBulan = new Map();
+  STATE.rawRows.forEach(r => {
+    if (r.bulanKey !== '0000-00') mapBulan.set(r.bulanKey, r.bulanLabel);
+  });
+  const sorted = Array.from(mapBulan.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  sel.innerHTML = `<option value="ALL">📅 Semua Periode Bulan (${STATE.rawRows.length})</option>` +
+    sorted.map(([k, lbl]) => `<option value="${k}" ${k === currentVal ? 'selected' : ''}>${lbl}</option>`).join('');
+}
+
+function terapkanFilterGlobal() {
+  const fBulan = document.getElementById('filterBulan').value;
+  const fUp3 = document.getElementById('filterUp3').value;
+
+  STATE.filteredRows = STATE.rawRows.filter(r => {
+    const matchBulan = (fBulan === 'ALL') || (r.bulanKey === fBulan);
+    const matchUp3 = (fUp3 === 'ALL') || (r.up3 === fUp3);
+    return matchBulan && matchUp3;
+  });
+
+  document.getElementById('infoSync').textContent = `Sumber: ${STATE.sheetName} • Sinkron: ${STATE.updatedAt}`;
+}
+
+function gantiTab(tabName) {
+  STATE.tab = tabName;
+  ['followup', 'callback', 'probing'].forEach((t, idx) => {
+    const btn = document.getElementById('btn-tab-' + (idx + 1));
+    btn.className = (t === tabName)
+      ? 'tab-active px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition'
+      : 'tab-inactive px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition';
+  });
+  renderSemua();
+}
+
+function renderSemua() {
+  terapkanFilterGlobal();
+  destroyCharts();
+  const container = document.getElementById('kontenTab');
+  if (STATE.tab === 'followup') {
+    container.innerHTML = renderTabFollowUp();
+  } else if (STATE.tab === 'callback') {
+    container.innerHTML = renderTabCallback();
+    initChartsCallback();
+  } else {
+    container.innerHTML = renderTabProbing();
+    initChartsProbing();
+  }
+}
+
+function destroyCharts() {
+  Object.values(STATE.charts).forEach(ch => ch && ch.destroy());
+  STATE.charts = {};
+}
+
+// ============================================================================
+// TAB 1: FOLLOW UP PROSPEK
+// ============================================================================
+function renderTabFollowUp() {
+  const data = STATE.filteredRows;
+  const total = data.length;
+  const jmlSph = data.filter(x => x.statusGrup === 'Terbit SPH').length;
+  const jmlFollow = data.filter(x => x.statusGrup === 'Perlu Follow Up' || x.statusGrup === 'Pending / Proses').length;
+  const jmlBelum = data.filter(x => x.statusGrup === 'Belum Deal').length;
+
+  const pct = (n) => total ? Math.round((n / total) * 100) : 0;
+  const judulPeriode = document.getElementById('filterBulan').selectedOptions[0]?.text.replace(/^📅\s*/, '').toUpperCase() || 'MONITORING PROSPEK';
+
+  const q = STATE.searchQuery.toLowerCase();
+  const listTabel = data.filter(r => {
+    const matchQ = !q || r.nama.toLowerCase().includes(q) || r.jenis.toLowerCase().includes(q) || r.up3.toLowerCase().includes(q) || r.pic.toLowerCase().includes(q);
+    const matchSt = (STATE.filterStatus === 'ALL') || (r.statusGrup === STATE.filterStatus);
+    return matchQ && matchSt;
+  });
+
+  return `
+    <div class="text-center mb-6">
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#003366] tracking-tight">FOLLOW UP PROSPEK ENER-X HUB</h1>
+      <div class="inline-flex items-center gap-3 mt-1.5">
+        <span class="h-[2px] w-10 bg-sky-400 rounded"></span>
+        <p class="text-xs sm:text-sm font-bold text-sky-700 tracking-wider uppercase">DAFTAR PROSPEK DAN STATUS TINDAK LANJUT (${escapeHtml(judulPeriode)})</p>
+        <span class="h-[2px] w-10 bg-amber-400 rounded"></span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 mb-6">
+      <div onclick="setFilterStatus('ALL')" class="cursor-pointer bg-white rounded-2xl p-4 border border-sky-200 card-shadow flex items-center gap-3.5 hover:border-[#003366] transition">
+        <div class="w-12 h-12 rounded-xl bg-[#003366] text-white flex items-center justify-center text-2xl shrink-0">👥</div>
+        <div>
+          <div class="text-[11px] font-extrabold text-[#003366] uppercase tracking-wider">TOTAL PROSPEK</div>
+          <div class="text-3xl font-extrabold text-[#003366] leading-none my-1">${total}</div>
+          <div class="text-xs font-semibold text-slate-500">Pelanggan</div>
+        </div>
+      </div>
+
+      <div onclick="setFilterStatus('Terbit SPH')" class="cursor-pointer bg-white rounded-2xl p-4 border border-emerald-200 card-shadow flex items-center gap-3.5 hover:border-emerald-600 transition">
+        <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-2xl shrink-0">📋</div>
+        <div>
+          <div class="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wider">TERBIT SPH / DONE</div>
+          <div class="text-3xl font-extrabold text-emerald-700 leading-none my-1">${jmlSph}</div>
+          <div class="text-xs font-bold text-emerald-600">(${pct(jmlSph)}%)</div>
+        </div>
+      </div>
+
+      <div onclick="setFilterStatus('Perlu Follow Up')" class="cursor-pointer bg-white rounded-2xl p-4 border border-amber-200 card-shadow flex items-center gap-3.5 hover:border-amber-500 transition">
+        <div class="w-12 h-12 rounded-xl bg-amber-500 text-white flex items-center justify-center text-2xl shrink-0">⏱️</div>
+        <div>
+          <div class="text-[11px] font-extrabold text-amber-700 uppercase tracking-wider">PERLU FOLLOW UP</div>
+          <div class="text-3xl font-extrabold text-amber-600 leading-none my-1">${jmlFollow}</div>
+          <div class="text-xs font-bold text-amber-600">(${pct(jmlFollow)}%)</div>
+        </div>
+      </div>
+
+      <div onclick="setFilterStatus('Belum Deal')" class="cursor-pointer bg-white rounded-2xl p-4 border border-red-200 card-shadow flex items-center gap-3.5 hover:border-red-600 transition">
+        <div class="w-12 h-12 rounded-xl bg-red-600 text-white flex items-center justify-center text-2xl shrink-0">⏳</div>
+        <div>
+          <div class="text-[11px] font-extrabold text-red-700 uppercase tracking-wider">BELUM DEAL</div>
+          <div class="text-3xl font-extrabold text-red-600 leading-none my-1">${jmlBelum}</div>
+          <div class="text-xs font-bold text-red-600">(${pct(jmlBelum)}%)</div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-3.5 border border-slate-200 card-shadow flex items-center gap-3">
+        <div class="w-11 h-11 rounded-full bg-sky-50 border border-sky-200 text-[#003366] flex items-center justify-center text-xl shrink-0">🎯</div>
+        <div class="w-full text-[11px] space-y-1">
+          <div class="font-extrabold text-[#003366] uppercase mb-1">KETERANGAN STATUS</div>
+          <div class="flex justify-between"><span class="text-emerald-700 font-semibold">● Terbit SPH</span><b>: ${jmlSph} (${pct(jmlSph)}%)</b></div>
+          <div class="flex justify-between"><span class="text-amber-600 font-semibold">● Follow Up</span><b>: ${jmlFollow} (${pct(jmlFollow)}%)</b></div>
+          <div class="flex justify-between"><span class="text-red-600 font-semibold">● Belum Deal</span><b>: ${jmlBelum} (${pct(jmlBelum)}%)</b></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-t-2xl p-4 border border-b-0 border-slate-200 flex flex-wrap items-center justify-between gap-3">
+      <div class="relative flex-1 min-w-[240px]">
+        <span class="absolute left-3 top-2.5 text-slate-400 text-xs">🔍</span>
+        <input type="text" value="${escapeHtml(STATE.searchQuery)}" oninput="STATE.searchQuery=this.value; renderSemua()" placeholder="Cari nama pelanggan, jenis pekerjaan, UP3, atau PIC..." class="w-full pl-8 pr-3 py-2 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#003366]">
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap text-xs">
+        ${['ALL', 'Terbit SPH', 'Perlu Follow Up', 'Belum Deal'].map(st => `
+          <button onclick="setFilterStatus('${st}')" class="px-3 py-1.5 rounded-lg font-semibold transition ${STATE.filterStatus === st ? 'bg-[#003366] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+            ${st === 'ALL' ? 'Semua (' + total + ')' : st}
+          </button>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="bg-white rounded-b-2xl border border-slate-200 card-shadow overflow-hidden">
+      <div class="overflow-x-auto max-h-[560px]">
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-[#002855] text-white sticky top-0 z-10 uppercase tracking-wider text-[11px]">
+            <tr>
+              <th class="py-3 px-3 text-center w-12">NO</th>
+              <th class="py-3 px-3">NAMA PELANGGAN</th>
+              <th class="py-3 px-3">UP3</th>
+              <th class="py-3 px-3">JENIS PEKERJAAN</th>
+              <th class="py-3 px-3 text-right">POTENSI NILAI (Rp)</th>
+              <th class="py-3 px-3 text-center">STATUS</th>
+              <th class="py-3 px-3">TINDAK LANJUT / SPK</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${listTabel.map((r, i) => `
+              <tr class="hover:bg-sky-50/70 transition ${i % 2 === 1 ? 'bg-slate-50/60' : 'bg-white'}">
+                <td class="py-2.5 px-3 text-center">
+                  <span class="inline-flex items-center justify-center w-6 h-6 rounded bg-[#003366] text-white font-bold text-[11px]">${i + 1}</span>
+                </td>
+                <td class="py-2.5 px-3">
+                  <div class="font-bold text-slate-900">${escapeHtml(r.nama)}</div>
+                  <div class="text-[11px] text-slate-500 truncate max-w-xs" title="${escapeHtml(r.alamat)}">${escapeHtml(r.alamat || '-')}</div>
+                </td>
+                <td class="py-2.5 px-3 whitespace-nowrap">
+                  <span class="font-bold text-[#003366] text-[11px]">${escapeHtml(r.up3)}</span>
+                </td>
+                <td class="py-2.5 px-3 text-slate-700 max-w-xs">
+                  <div class="line-clamp-2" title="${escapeHtml(r.jenis)}">${escapeHtml(r.jenis || '-')}</div>
+                </td>
+                <td class="py-2.5 px-3 text-right font-bold text-slate-800 whitespace-nowrap">
+                  ${r.nilai > 0 ? formatRupiah(r.nilai) : '<span class="text-slate-400 font-normal">-</span>'}
+                </td>
+                <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                  ${renderBadgeStatus(r.statusAsli)}
+                </td>
+                <td class="py-2.5 px-3 whitespace-nowrap text-slate-700">
+                  <div class="flex items-center gap-1.5">
+                    <span>📄</span>
+                    <span class="truncate max-w-[180px]" title="${escapeHtml(r.spk)}">${escapeHtml(r.spk || 'Perlu Follow Up')}</span>
+                  </div>
+                </td>
+              </tr>
+            `).join('') || `<tr><td colspan="7" class="py-8 text-center text-slate-500">Tidak ada data pelanggan yang sesuai dengan filter.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+      <div class="bg-slate-50 px-4 py-2.5 border-t border-slate-200 flex justify-between items-center text-[11px] text-slate-500">
+        <span>Menampilkan <b>${listTabel.length}</b> dari <b>${total}</b> prospek pelanggan</span>
+        <span>Total Potensi Nilai Terdata: <b class="text-[#003366]">${formatRupiah(listTabel.reduce((a, b) => a + b.nilai, 0))}</b></span>
+      </div>
+    </div>
+  `;
+}
+
+function setFilterStatus(st) {
+  STATE.filterStatus = st;
+  renderSemua();
+}
+
+function renderBadgeStatus(status) {
+  const s = String(status || '').trim();
+  const up = s.toUpperCase();
+  if (up.includes('DONE') || up.includes('TERBIT SPH')) {
+    return `<span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-600 text-white shadow-sm">${escapeHtml(s)}</span>`;
+  }
+  if (up.includes('BELUM DEAL')) {
+    return `<span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold bg-red-600 text-white shadow-sm">${escapeHtml(s)}</span>`;
+  }
+  if (up.includes('MENUNGGU') || up.includes('RAB') || up.includes('PROGRES')) {
+    return `<span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold bg-sky-600 text-white shadow-sm">${escapeHtml(s)}</span>`;
+  }
+  return `<span class="inline-block px-2.5 py-1 rounded-md text-[11px] font-bold bg-amber-500 text-white shadow-sm">${escapeHtml(s || 'Perlu Follow Up')}</span>`;
+}
+
+// ============================================================================
+// TAB 2: EVALUASI WILAYAH UP3 & CALLBACK
+// ============================================================================
+function renderTabCallback() {
+  const data = STATE.filteredRows;
+  const total = data.length;
+
+  const wilayahConfig = [
+    { key: 'BALI SELATAN', label: 'BALI SELATAN', warna: 'bg-[#003366]', border: 'border-sky-200', text: 'text-[#003366]', ikon: '🛕' },
+    { key: 'BALI TIMUR', label: 'BALI TIMUR', warna: 'bg-emerald-700', border: 'border-emerald-200', text: 'text-emerald-700', ikon: '⛩️' },
+    { key: 'BALI UTARA', label: 'BALI UTARA', warna: 'bg-amber-600', border: 'border-amber-200', text: 'text-amber-700', ikon: '🏯' }
+  ];
+
+  const statsWilayah = wilayahConfig.map(w => {
+    const sub = data.filter(r => r.up3 === w.key);
+    const sph = sub.filter(r => r.statusGrup === 'Terbit SPH').length;
+    const follow = sub.filter(r => r.statusGrup === 'Perlu Follow Up' || r.statusGrup === 'Pending / Proses').length;
+    const nilai = sub.reduce((a, b) => a + b.nilai, 0);
+    return { ...w, total: sub.length, sph, follow, nilai };
+  });
+
+  const statusCols = ['Terbit SPH', 'Perlu Follow Up', 'Pending / Proses', 'Belum Deal'];
+  const countByStatus = {};
+  statusCols.forEach(sc => {
+    countByStatus[sc] = data.filter(r => r.statusGrup === sc).length;
+  });
+
+  return `
+    <div class="text-center mb-6">
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-[#003366] tracking-tight">EVALUASI SEBARAN WILAYAH & TINDAK LANJUT</h1>
+      <div class="inline-flex items-center gap-3 mt-1.5">
+        <span class="h-[2px] w-10 bg-sky-400 rounded"></span>
+        <p class="text-xs sm:text-sm font-bold text-sky-700 tracking-wider uppercase">RINGKASAN HASIL PROBING & FOLLOW UP PER UP3</p>
+        <span class="h-[2px] w-10 bg-amber-400 rounded"></span>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-5 space-y-4">
+        ${statsWilayah.map(w => `
+          <div class="bg-white rounded-2xl p-4 border ${w.border} card-shadow flex items-center gap-4">
+            <div class="w-24 shrink-0 text-center">
+              <div class="w-16 h-16 mx-auto rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-3xl mb-1.5 shadow-inner">
+                ${w.ikon}
+              </div>
+              <div class="${w.warna} text-white text-[10px] font-extrabold py-1 px-2 rounded-md tracking-wide">
+                ${w.label}
+              </div>
+            </div>
+            <div class="flex-1 divide-y divide-slate-100 text-xs">
+              <div class="py-1.5 flex justify-between items-center">
+                <span class="text-slate-600 font-medium flex items-center gap-1.5">👥 Jumlah Pelanggan</span>
+                <span class="text-xl font-extrabold ${w.text}">${w.total}</span>
+              </div>
+              <div class="py-1.5 flex justify-between items-center">
+                <span class="text-slate-600 font-medium flex items-center gap-1.5">✅ Terbit SPH / Done</span>
+                <span class="text-base font-bold text-emerald-700">${w.sph}</span>
+              </div>
+              <div class="py-1.5 flex justify-between items-center">
+                <span class="text-slate-600 font-medium flex items-center gap-1.5">⏳ Perlu Follow Up</span>
+                <span class="text-base font-bold text-amber-600">${w.follow}</span>
+              </div>
+              <div class="py-1.5 flex justify-between items-center">
+                <span class="text-slate-600 font-medium flex items-center gap-1.5">💰 Potensi Nilai</span>
+                <span class="text-xs font-extrabold text-slate-800">${formatRupiahSingkat(w.nilai)}</span>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+
+      <div class="lg:col-span-7 flex flex-col gap-5">
+        <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden">
+          <div class="bg-[#002855] text-white text-center py-2.5 px-4 font-extrabold text-xs sm:text-sm tracking-wide uppercase">
+            MATRIKS STATUS PELANGGAN PER WILAYAH UP3
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-center border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 font-extrabold text-[11px]">
+                  <th class="py-3 px-3 text-left bg-slate-50 text-slate-700">WILAYAH UP3</th>
+                  <th class="py-3 px-2 bg-emerald-50 text-emerald-800">TERBIT SPH / DONE</th>
+                  <th class="py-3 px-2 bg-amber-50 text-amber-800">PERLU FOLLOW UP</th>
+                  <th class="py-3 px-2 bg-sky-50 text-sky-800">PENDING / RAB</th>
+                  <th class="py-3 px-2 bg-red-50 text-red-800">BELUM DEAL</th>
+                  <th class="py-3 px-3 bg-slate-100 text-[#003366]">TOTAL</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 font-semibold">
+                ${statsWilayah.map(w => {
+                  const sub = data.filter(r => r.up3 === w.key);
+                  const c1 = sub.filter(r => r.statusGrup === 'Terbit SPH').length;
+                  const c2 = sub.filter(r => r.statusGrup === 'Perlu Follow Up').length;
+                  const c3 = sub.filter(r => r.statusGrup === 'Pending / Proses').length;
+                  const c4 = sub.filter(r => r.statusGrup === 'Belum Deal').length;
+                  return `
+                    <tr>
+                      <td class="py-3 px-3 text-left font-bold text-slate-800">${w.label}</td>
+                      <td class="py-3 px-2 text-emerald-700 font-bold">${c1 || '-'}</td>
+                      <td class="py-3 px-2 text-amber-600 font-bold">${c2 || '-'}</td>
+                      <td class="py-3 px-2 text-sky-700 font-bold">${c3 || '-'}</td>
+                      <td class="py-3 px-2 text-red-600 font-bold">${c4 || '-'}</td>
+                      <td class="py-3 px-3 font-extrabold text-[#003366] bg-slate-50">${sub.length}</td>
+                    </tr>
+                  `;
+                }).join('')}
+                <tr class="bg-sky-50/80 font-extrabold text-[#003366] border-t-2 border-slate-300">
+                  <td class="py-3 px-3 text-left">TOTAL</td>
+                  <td class="py-3 px-2 text-emerald-700">${countByStatus['Terbit SPH']}</td>
+                  <td class="py-3 px-2 text-amber-700">${countByStatus['Perlu Follow Up']}</td>
+                  <td class="py-3 px-2 text-sky-700">${countByStatus['Pending / Proses']}</td>
+                  <td class="py-3 px-2 text-red-700">${countByStatus['Belum Deal']}</td>
+                  <td class="py-3 px-3 text-sm">${total}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 flex-1">
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden flex flex-col">
+            <div class="bg-[#002855] text-white text-center py-2 px-3 font-extrabold text-xs tracking-wide uppercase">
+              RINGKASAN STATUS TINDAK LANJUT
+            </div>
+            <div class="p-4 flex-1 flex items-center justify-center relative min-h-[210px]">
+              <canvas id="chartDonutCallback"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 card-shadow overflow-hidden flex flex-col">
+            <div class="bg-[#002855] text-white text-center py-2 px-3 font-extrabold text-xs tracking-wide uppercase">
+              HIGHLIGHTS MONITORING
+            </div>
+            <div class="p-4 space-y-3 text-xs flex-1 flex flex-col justify-center">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-[#003366] text-white flex items-center justify-center shrink-0 font-bold">👥</span>
+                <p class="text-slate-700">Total pelanggan terdata dalam monitoring sebanyak <b class="text-[#003366] text-sm">${total} pelanggan</b>.</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0 font-bold">✅</span>
+                <p class="text-slate-700"><b class="text-emerald-700 text-sm">${countByStatus['Terbit SPH']} pelanggan</b> telah terbit SPH / selesai pengerjaan.</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-amber-500 text-white flex items-center justify-center shrink-0 font-bold">📞</span>
+                <p class="text-slate-700"><b class="text-amber-700 text-sm">${countByStatus['Perlu Follow Up'] + countByStatus['Pending / Proses']} pelanggan</b> sedang dalam tahap follow up & pembuatan RAB.</p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-full bg-red-600 text-white flex items-center justify-center shrink-0 font-bold">✕</span>
+                <p class="text-slate-700"><b class="text-red-600 text-sm">${countByStatus['Belum Deal']} pelanggan</b> berstatus belum deal dan memerlukan pendekatan ulang.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function initChartsCallback() {
+  const data = STATE.filteredRows;
+  const ctx = document.getElementById('chartDonutCallback');
+  if (!ctx) return;
+
+  const vals = [
+    data.filter(r => r.statusGrup === 'Terbit SPH').length,
+    data.filter(r => r.statusGrup === 'Perlu Follow Up').length,
+    data.filter(r => r.statusGrup === 'Pending / Proses').length,
+    data.filter(r => r.statusGrup === 'Belum Deal').length
+  ];
+
+  STATE.charts.donut = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Terbit SPH / Done', 'Perlu Follow Up', 'Pending / RAB', 'Belum Deal'],
+      datasets: [{
+        data: vals,
+        backgroundColor: ['#16a34a', '#f59e0b', '#0284c7', '#dc2626'],
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }]
+    },
+    options: {
+      cutout: '62%',
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: { boxWidth: 10, font: { size: 11, family: 'Plus Jakarta Sans' } }
+        }
+      }
+    }
+  });
+}
+
+// ============================================================================
+// TAB 3: RESUME KEGIATAN PROBING PELANGGAN
+// ============================================================================
+function renderTabProbing() {
+  const data = STATE.filteredRows;
+  const total = data.length;
+  const pct = (n) => total ? Math.round((n / total) * 100) : 0;
+
+  const jmlSph = data.filter(r => r.statusGrup === 'Terbit SPH').length;
+  const jmlFollow = data.filter(r => r.statusGrup === 'Perlu Follow Up').length;
+  const jmlPending = data.filter(r => r.statusGrup === 'Pending / Proses').length;
+  const jmlBelum = data.filter(r => r.statusGrup === 'Belum Deal').length;
+
+  const bulanMap = new Map();
+  data.forEach(r => {
+    if (r.bulanKey === '0000-00') return;
+    const prev = bulanMap.get(r.bulanKey) || { label: r.bulanLabel, count: 0 };
+    prev.count++;
+    bulanMap.set(r.bulanKey, prev);
+  });
+  const bulanArr = Array.from(bulanMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]);
+  const sortedByCount = [...bulanArr].sort((a, b) => b.count - a.count);
+  const tertinggi = sortedByCount.slice(0, 2);
+  const terendah = [...bulanArr].sort((a, b) => a.count - b.count).slice(0, 2);
+
+  const kerjaMap = {};
+  data.forEach(r => {
+    kerjaMap[r.kategoriKerja] = (kerjaMap[r.kategoriKerja] || 0) + 1;
+  });
+  const kerjaList = Object.entries(kerjaMap).sort((a, b) => b[1] - a[1]);
+
+  const nilaiDone = data.filter(r => r.statusAsli.toUpperCase().includes('DONE') || r.spk.toUpperCase().includes('PO')).reduce((a, b) => a + b.nilai, 0);
+  const nilaiTotalSph = data.filter(r => r.statusGrup === 'Terbit SPH').reduce((a, b) => a + b.nilai, 0);
+  const nilaiTotalSemua = data.reduce((a, b) => a + b.nilai, 0);
+
+  return `
+    <div class="text-center mb-6">
+      <div class="text-xs font-extrabold text-[#003366] tracking-widest uppercase">RESUME KEGIATAN</div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold text-[#003366] tracking-tight">PROBING PELANGGAN</h1>
+      <div class="inline-block mt-1.5 px-5 py-1 rounded-full bg-[#002855] text-white text-xs font-bold shadow-sm">
+        Sumber Data: ${escapeHtml(STATE.sheetName)} • Total ${total} Pelanggan
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
+      <div class="lg:col-span-4 bg-white rounded-2xl p-4 border border-sky-200 card-shadow flex flex-col justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 bg-[#002855] text-white text-xs font-extrabold px-3 py-1 rounded-full mb-3">
+            <span>📋</span> RINGKASAN KEGIATAN
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed mb-2">
+            Telah dilaksanakan kegiatan probing kepada <b class="text-[#003366]">${total} pelanggan</b> di wilayah kerja UID Bali sebagai upaya pengembangan peluang bisnis <b>PLN Electricity Services</b>.
+          </p>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            Hasilnya menunjukkan efektivitas positif, di mana <b class="text-emerald-700">${pct(jmlSph)}% pelanggan (${jmlSph} prospek)</b> telah ditindaklanjuti hingga penerbitan SPH/PO, sementara <b>${jmlFollow + jmlPending} pelanggan</b> dalam proses tindak lanjut aktif.
+          </p>
+        </div>
+        <div class="mt-3 pt-2 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-500">
+          <span>Konversi SPH/Done</span>
+          <span class="font-extrabold text-emerald-700">${pct(jmlSph)}% Tercapai</span>
+        </div>
+      </div>
+
+      <div class="lg:col-span-8 bg-white rounded-2xl p-4 border border-slate-200 card-shadow">
+        <div class="text-center mb-3">
+          <span class="inline-block bg-[#002855] text-white text-xs font-extrabold px-6 py-1 rounded-full uppercase tracking-wider">
+            RINGKASAN STATUS PROBING
+          </span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 flex flex-col items-center justify-between">
+            <div class="text-[11px] font-extrabold text-emerald-800">TERBIT SPH</div>
+            <div class="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center text-lg my-1.5">📄</div>
+            <div class="text-2xl font-extrabold text-slate-900">${jmlSph}</div>
+            <div class="text-[10px] text-slate-500 mb-1.5">Pelanggan</div>
+            <span class="w-full py-0.5 rounded bg-emerald-600 text-white text-[11px] font-bold">${pct(jmlSph)}%</span>
+          </div>
+          <div class="rounded-xl border border-orange-200 bg-orange-50/40 p-3 flex flex-col items-center justify-between">
+            <div class="text-[11px] font-extrabold text-orange-800">PERLU FOLLOW UP</div>
+            <div class="w-10 h-10 rounded-full bg-orange-500 text-white flex items-center justify-center text-lg my-1.5">👥</div>
+            <div class="text-2xl font-extrabold text-slate-900">${jmlFollow}</div>
+            <div class="text-[10px] text-slate-500 mb-1.5">Pelanggan</div>
+            <span class="w-full py-0.5 rounded bg-orange-500 text-white text-[11px] font-bold">${pct(jmlFollow)}%</span>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-amber-50/40 p-3 flex flex-col items-center justify-between">
+            <div class="text-[11px] font-extrabold text-amber-800">PENDING / RAB</div>
+            <div class="w-10 h-10 rounded-full bg-amber-400 text-white flex items-center justify-center text-lg my-1.5">⏳</div>
+            <div class="text-2xl font-extrabold text-slate-900">${jmlPending}</div>
+            <div class="text-[10px] text-slate-500 mb-1.5">Pelanggan</div>
+            <span class="w-full py-0.5 rounded bg-amber-400 text-white text-[11px] font-bold">${pct(jmlPending)}%</span>
+          </div>
+          <div class="rounded-xl border border-red-200 bg-red-50/40 p-3 flex flex-col items-center justify-between">
+            <div class="text-[11px] font-extrabold text-red-800">BELUM DEAL</div>
+            <div class="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center text-lg my-1.5">🤝</div>
+            <div class="text-2xl font-extrabold text-slate-900">${jmlBelum}</div>
+            <div class="text-[10px] text-slate-500 mb-1.5">Pelanggan</div>
+            <span class="w-full py-0.5 rounded bg-red-600 text-white text-[11px] font-bold">${pct(jmlBelum)}%</span>
+          </div>
+          <div class="col-span-2 sm:col-span-1 rounded-xl border border-sky-200 bg-sky-50/60 p-3 flex flex-col items-center justify-between">
+            <div class="text-[11px] font-extrabold text-[#003366]">TOTAL</div>
+            <div class="w-10 h-10 rounded-full bg-[#003366] text-white flex items-center justify-center text-lg my-1.5">📊</div>
+            <div class="text-2xl font-extrabold text-[#003366]">${total}</div>
+            <div class="text-[10px] text-slate-500 mb-1.5">Pelanggan</div>
+            <span class="w-full py-0.5 rounded bg-[#003366] text-white text-[11px] font-bold">100%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-5">
+      <div class="lg:col-span-6 bg-white rounded-2xl p-4 border border-slate-200 card-shadow flex flex-col justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 bg-[#002855] text-white text-xs font-extrabold px-3 py-1 rounded-full mb-3">
+            <span>📊</span> AKTIVITAS PROBING PER BULAN
+          </div>
+          <div class="h-52">
+            <canvas id="chartBarProbing"></canvas>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3 pt-3 border-t border-slate-100 text-[11px]">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+            <div class="font-extrabold text-emerald-800 mb-1">📈 AKTIVITAS TERTINGGI</div>
+            ${tertinggi.map(t => `<div class="text-slate-700">• <b>${t.label}</b> (${t.count} pelanggan)</div>`).join('') || '<div>-</div>'}
+          </div>
+          <div class="bg-red-50 border border-red-200 rounded-xl p-2.5">
+            <div class="font-extrabold text-red-800 mb-1">📉 AKTIVITAS TERENDAH</div>
+            ${terendah.map(t => `<div class="text-slate-700">• <b>${t.label}</b> (${t.count} pelanggan)</div>`).join('') || '<div>-</div>'}
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 bg-white rounded-2xl p-4 border border-slate-200 card-shadow flex flex-col justify-between">
+        <div>
+          <div class="inline-flex items-center gap-2 bg-[#002855] text-white text-xs font-extrabold px-3 py-1 rounded-full mb-3">
+            <span>📑</span> RINCIAN STATUS & DISTRIBUSI BULANAN
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <table class="w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
+              <thead class="bg-[#002855] text-white text-[11px]">
+                <tr>
+                  <th class="py-2 px-2.5 text-left">Keterangan</th>
+                  <th class="py-2 px-2 text-center">Jumlah</th>
+                  <th class="py-2 px-2 text-center">% Total</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 font-semibold">
+                <tr class="bg-red-50/70"><td class="py-2 px-2.5">Belum Deal</td><td class="py-2 px-2 text-center">${jmlBelum}</td><td class="py-2 px-2 text-center">${pct(jmlBelum)}%</td></tr>
+                <tr class="bg-amber-50/70"><td class="py-2 px-2.5">Pending / RAB</td><td class="py-2 px-2 text-center">${jmlPending}</td><td class="py-2 px-2 text-center">${pct(jmlPending)}%</td></tr>
+                <tr class="bg-orange-50/70"><td class="py-2 px-2.5">Perlu Follow Up</td><td class="py-2 px-2 text-center">${jmlFollow}</td><td class="py-2 px-2 text-center">${pct(jmlFollow)}%</td></tr>
+                <tr class="bg-emerald-50/70"><td class="py-2 px-2.5">Terbit SPH / Done</td><td class="py-2 px-2 text-center">${jmlSph}</td><td class="py-2 px-2 text-center">${pct(jmlSph)}%</td></tr>
+                <tr class="bg-slate-100 font-extrabold text-[#003366]"><td class="py-2 px-2.5">Total</td><td class="py-2 px-2 text-center">${total}</td><td class="py-2 px-2 text-center">100%</td></tr>
+              </tbody>
+            </table>
+
+            <div class="max-h-48 overflow-y-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-xs">
+                <thead class="bg-[#002855] text-white text-[11px] sticky top-0">
+                  <tr>
+                    <th class="py-2 px-2.5 text-left">Bulan</th>
+                    <th class="py-2 px-2.5 text-right">Jumlah</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${bulanArr.map(b => `
+                    <tr>
+                      <td class="py-1.5 px-2.5 text-slate-700">${b.label}</td>
+                      <td class="py-1.5 px-2.5 text-right font-bold text-[#003366]">${b.count}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-3 bg-sky-50 border border-sky-200 rounded-xl px-4 py-2 flex justify-between items-center">
+          <span class="text-xs font-extrabold text-[#003366]">GRAND TOTAL PELANGGAN PROBING</span>
+          <span class="text-lg font-extrabold text-[#003366]">${total}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 card-shadow">
+        <div class="inline-flex items-center gap-1.5 bg-[#002855] text-white text-[11px] font-extrabold px-3 py-1 rounded-full mb-3">
+          <span>💼</span> JENIS PEKERJAAN
+        </div>
+        <table class="w-full text-xs">
+          <thead class="bg-slate-100 text-[#003366] font-bold">
+            <tr>
+              <th class="py-1.5 px-2 text-left">Kategori</th>
+              <th class="py-1.5 px-2 text-right">Jml</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${kerjaList.map(([k, n]) => `
+              <tr>
+                <td class="py-2 px-2 text-slate-700">${escapeHtml(k)}</td>
+                <td class="py-2 px-2 text-right font-bold text-slate-900">${n}</td>
+              </tr>
+            `).join('')}
+            <tr class="bg-sky-50 font-extrabold text-[#003366]">
+              <td class="py-2 px-2">TOTAL</td>
+              <td class="py-2 px-2 text-right">${total}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 card-shadow flex flex-col justify-between">
+        <div>
+          <div class="inline-flex items-center gap-1.5 bg-[#002855] text-white text-[11px] font-extrabold px-3 py-1 rounded-full mb-3">
+            <span>💰</span> NILAI PROBING TERDATA
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+              <div class="text-[11px] font-bold text-emerald-800">Realisasi Done / PO</div>
+              <div class="text-sm font-extrabold text-emerald-700 mt-0.5">${formatRupiah(nilaiDone)}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
+              <div class="text-[11px] font-bold text-[#003366]">Total Nilai Terbit SPH</div>
+              <div class="text-sm font-extrabold text-[#003366] mt-0.5">${formatRupiah(nilaiTotalSph)}</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              <div class="text-[11px] font-bold text-slate-600">Total Potensi Keseluruhan</div>
+              <div class="text-sm font-extrabold text-slate-900 mt-0.5">${formatRupiah(nilaiTotalSemua)}</div>
+            </div>
+          </div>
+        </div>
+        <p class="text-[10px] text-slate-500 mt-2">*Dihitung otomatis dari kolom <b>POTENSI NILAI</b> di Spreadsheet.</p>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 card-shadow">
+        <div class="inline-flex items-center gap-1.5 bg-[#002855] text-white text-[11px] font-extrabold px-3 py-1 rounded-full mb-3">
+          <span>📈</span> EXECUTIVE SUMMARY
+        </div>
+        <ul class="space-y-2.5 text-xs text-slate-700 leading-relaxed">
+          <li class="flex gap-2">
+            <span class="text-emerald-600 font-bold">●</span>
+            <span>Dari total <b>${total} pelanggan</b> yang diprobing, <b>${jmlSph} pelanggan (${pct(jmlSph)}%)</b> telah diterbitkan SPH/selesai.</span>
+          </li>
+          <li class="flex gap-2">
+            <span class="text-amber-500 font-bold">●</span>
+            <span>Terdapat <b>${jmlFollow + jmlPending} pelanggan (${pct(jmlFollow + jmlPending)}%)</b> dalam proses follow up & penyusunan RAB.</span>
+          </li>
+          <li class="flex gap-2">
+            <span class="text-red-600 font-bold">●</span>
+            <span>Sebanyak <b>${jmlBelum} pelanggan (${pct(jmlBelum)}%)</b> berstatus belum deal dan memerlukan strategi penawaran ulang.</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 card-shadow">
+        <div class="inline-flex items-center gap-1.5 bg-[#002855] text-white text-[11px] font-extrabold px-3 py-1 rounded-full mb-3">
+          <span>🎯</span> REKOMENDASI TINDAK LANJUT
+        </div>
+        <ol class="space-y-2.5 text-xs text-slate-700 leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full bg-[#003366] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+            <span>Percepat tindak lanjut terhadap <b>${jmlFollow} pelanggan</b> follow up agar segera diterbitkan SPH / kontrak SPK.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full bg-[#003366] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+            <span>Lakukan pendekatan ulang kepada <b>${jmlBelum} pelanggan</b> belum deal untuk menggali kembali kebutuhan kelistrikan.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="w-5 h-5 rounded-full bg-[#003366] text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+            <span>Pertahankan konsistensi kegiatan probing pada bulan dengan performa tinggi untuk menjaga pipeline bisnis.</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+  `;
+}
+
+function initChartsProbing() {
+  const data = STATE.filteredRows;
+  const ctx = document.getElementById('chartBarProbing');
+  if (!ctx) return;
+
+  const bulanMap = new Map();
+  data.forEach(r => {
+    if (r.bulanKey === '0000-00') return;
+    const prev = bulanMap.get(r.bulanKey) || { label: r.bulanLabel, count: 0 };
+    prev.count++;
+    bulanMap.set(r.bulanKey, prev);
+  });
+  const sorted = Array.from(bulanMap.entries()).sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]);
+
+  STATE.charts.bar = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sorted.map(x => x.label),
+      datasets: [{
+        label: 'Jumlah Pelanggan',
+        data: sorted.map(x => x.count),
+        backgroundColor: '#003366',
+        borderRadius: 6,
+        maxBarThickness: 32
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { stepSize: 2, font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+        x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+      }
+    }
+  });
+}
+
+// ============================================================================
+// EXPORT EXCEL & MODAL PENGATURAN API
+// ============================================================================
+function exportExcel() {
+  if (!window.XLSX) return alert('Pustaka Excel sedang dimuat.');
+  const rowsExport = STATE.filteredRows.map((r, i) => ({
+    No: i + 1,
+    Nama_Pelanggan: r.nama,
+    Wilayah_UP3: r.up3,
+    Alamat: r.alamat,
+    Jenis_Pekerjaan: r.jenis,
+    Tanggal_Probing: r.tglSurvey,
+    Potensi_Nilai_Rp: r.nilai,
+    Status: r.statusAsli,
+    Tindak_Lanjut_SPK: r.spk,
+    PIC: r.pic,
+    No_HP_PIC: r.hp
+  }));
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rowsExport);
+  XLSX.utils.book_append_sheet(wb, ws, 'Monitoring_EnerX');
+  XLSX.writeFile(wb, 'Monitoring_EnerX_Hub_Bali_2026.xlsx');
+}
+
+function bukaModalApi() {
+  document.getElementById('inputApiUrl').value = STATE.apiUrl;
+  document.getElementById('modalApi').classList.remove('hidden');
+}
+
+function tutupModalApi() {
+  document.getElementById('modalApi').classList.add('hidden');
+}
+
+function simpanApiUrl() {
+  const url = document.getElementById('inputApiUrl').value.trim();
+  STATE.apiUrl = url;
+  if (url) localStorage.setItem('pln_enerx_api_url', url);
+  else localStorage.removeItem('pln_enerx_api_url');
+  tutupModalApi();
+  muatData(true);
+}
+
+function resetApiUrl() {
+  STATE.apiUrl = '';
+  localStorage.removeItem('pln_enerx_api_url');
+  document.getElementById('inputApiUrl').value = '';
+  tutupModalApi();
+  muatData(false);
+}
+
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// Jalankan saat halaman siap
+muatData(false);
+</script>
+</body>
+</html>
